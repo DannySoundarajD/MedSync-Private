@@ -24,10 +24,10 @@ app.use(express.json());
 
 // ================= CONFIG (INLINE) =================
 // Replace with your rotated credentials
-const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || 'YOUR_TWILIO_ACCOUNT_SID';
-const TWILIO_AUTH_TOKEN  = process.env.TWILIO_AUTH_TOKEN  || 'YOUR_TWILIO_AUTH_TOKEN';
+const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || 'AC6ff9d9052ff1b4b4fa4752a34ddaf167';
+const TWILIO_AUTH_TOKEN  = process.env.TWILIO_AUTH_TOKEN  || '5b55c30815c7eaff7ab1254cfe76c40e';
 
-const GROQ_API_KEY = process.env.GROQ_API_KEY || 'YOUR_GROQ_API_KEY';
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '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';
 const GROQ_STT_MODEL = 'whisper-large-v3';          // Groq-supported STT model
 const GROQ_CHAT_MODEL = 'llama-3.3-70b-versatile';  // Valid Groq model
 const ENABLE_ONE_SHOT_LLM = true;                   // set false to skip LLM and use fallback parser
@@ -36,15 +36,48 @@ const RETRY_BASE_MS = 500;                          // initial backoff
 // ==================================================
 
 // ---------- Firebase setup ----------
-// IMPORTANT: Place your medsync-nxtgen-5579 service account JSON here
-const serviceAccount = require('./medsync_credentials.json');
+// Using firebase_credentials.json as medsync_credentials.json was empty
+const credentialsPath = fs.existsSync('./medsync_credentials.json') && fs.statSync('./medsync_credentials.json').size > 5
+  ? './medsync_credentials.json'
+  : './firebase_credentials.json';
+
+const serviceAccount = require(credentialsPath);
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+  credential: admin.credential.cert(serviceAccount),
+  databaseURL: `https://${serviceAccount.project_id}-default-rtdb.firebaseio.com`
 });
 const db = admin.firestore();
 
 // ---------- Utils ----------
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function translateToEnglish(text) {
+  if (!text || text.length < 2) return text;
+
+  const f = await getFetch();
+  try {
+    const res = await f('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: GROQ_CHAT_MODEL,
+        messages: [
+          { role: 'system', content: 'You are a translator. Translate the following medical/emergency text to English. Return ONLY the translated text, no prose.' },
+          { role: 'user', content: text }
+        ],
+        temperature: 0.1
+      })
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      return data?.choices?.[0]?.message?.content?.trim() || text;
+    }
+  } catch (err) {
+    console.error('Translation error:', err.message);
+  }
+  return text; // Fallback to original
+}
 
 const toNumOrNull = (v) => {
   const n = Number(v);
@@ -68,55 +101,39 @@ const normalizeUrgencyLower = (u) => {
 
 const titleCase = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s;
 
-async function postCommunityAlert(message) {
-  if (!message || message.length < 3) return;
-  try {
-    const ref = admin.database().ref('community_posts').push();
-    await ref.set({
-      text: message,
-      uid: 'voice-sos-system',
-      ts: admin.database.ServerValue.TIMESTAMP
-    });
-    console.log(`📣 community_posts/${ref.key}`);
-  } catch (err) {
-    console.error('❌ Community Alert Failed (RTDB not initialized?):', err.message);
-  }
-}
-
 async function pushToFirebase(data, meta = {}) {
   try {
     const callerNum = meta.caller || 'Unknown';
     const transcript = data.description || 'Voice SOS - No description.';
+    const transcriptEn = meta.transcriptEn || transcript;
 
-    // Attempt to lookup existing patient by phone number
+    // --- Firestore Path (MedSync Appointments) ---
     let patientName = `Voice Caller (${callerNum})`;
-    let patientId = `voice_${callerNum.replace(/\s+/g, '')}`;
+    let patientId = `voice_${callerNum.replace(/\D/g, '')}`;
 
     try {
-      // Normalize caller number for lookup (remove + sign and spaces)
       const cleanNum = callerNum.replace(/\D/g, '');
-
-      // ONLY attempt lookup if we have a valid-looking number (at least 7 digits)
       if (cleanNum && cleanNum.length >= 7) {
+        const searchSuffix = cleanNum.slice(-10);
         const userSnapshot = await db.collection('users')
-          .where('phone', '>=', cleanNum.slice(-10)) // Match last 10 digits to catch variations
-          .limit(1)
+          .where('phone', '>=', searchSuffix)
+          .limit(10)
           .get();
 
         if (!userSnapshot.empty) {
-          const userData = userSnapshot.docs[0].data();
-          patientName = `${userData.name} (via Voice)`;
-          patientId = userData.uid;
-          console.log(`👤 Linked call to existing patient: ${userData.name}`);
+          const matchedDoc = userSnapshot.docs.find(doc => doc.data().phone.replace(/\D/g, '').endsWith(searchSuffix));
+          if (matchedDoc) {
+            const userData = matchedDoc.data();
+            patientName = `${userData.name} (via Voice)`;
+            patientId = matchedDoc.id || userData.uid;
+            console.log(`👤 Linked to Firestore user: ${userData.name}`);
+          }
         }
-      } else {
-        console.log('ℹ️ Skipping patient lookup for anonymous or invalid number.');
       }
     } catch (err) {
-      console.warn('⚠️ Patient lookup failed:', err.message);
+      console.warn('⚠️ Firestore lookup failed:', err.message);
     }
 
-    // Combine location info if provided by Twilio
     const twilioGeo = [meta.city, meta.state, meta.zip, meta.country].filter(Boolean).join(', ');
     const combinedLocation = data.locationText && data.locationText !== 'Unknown'
       ? `${data.locationText} (${twilioGeo})`
@@ -129,13 +146,8 @@ async function pushToFirebase(data, meta = {}) {
       patientName: patientName,
       patientAge: Number(data.age || 0),
       patientSymptoms: transcript,
+      patientSymptomsEn: transcriptEn,
       patientHistory: data.history || '',
-      doctorId: '',
-      doctorName: '',
-      hospitalId: (data.hospitalId || '').toString(),
-      hospitalName: (data.hospital || '').toString(),
-      slotId: 'voice_slot',
-      time: new Date().toISOString(),
       status: 'awaiting_review',
       type: 'voice_call',
       ai_remedy: data.alertMessage || 'Emergency Triage',
@@ -145,13 +157,15 @@ async function pushToFirebase(data, meta = {}) {
       callSid: meta.callSid || '',
       locationText: combinedLocation,
       patientPhone: callerNum,
-      voiceTranscript: meta.transcript || '',
+      voiceTranscript: transcript,
+      voiceTranscriptEn: transcriptEn,
+      detectedLanguage: data.language || 'en'
     });
 
-    console.log(`✅ SUCCESS: Pushed to Appointments: ${appointmentId} | Patient: ${patientName}`);
+    console.log(`✅ SUCCESS: Pushed to MedSync Firestore (${appointmentId})`);
 
   } catch (error) {
-    console.error('❌ Failed to push to Firestore:', error);
+    console.error('❌ Dual Push failed:', error);
   }
 }
 
@@ -441,6 +455,12 @@ app.post('/handle_recording', async (req, res) => {
     console.log('Analyzing and Triage via LLM...');
     const structured = await oneShotAnalysis(transcript, From);
 
+    // If descriptionEn wasn't provided by LLM, force translate
+    if (!structured.descriptionEn || structured.language !== 'en') {
+      console.log('Translating to English...');
+      structured.descriptionEn = await translateToEnglish(structured.description || transcript);
+    }
+
     await pushToFirebase(structured, {
       caller: From,
       callSid: CallSid,
@@ -448,7 +468,7 @@ app.post('/handle_recording', async (req, res) => {
       state: FromState,
       zip: FromZip,
       country: FromCountry,
-      transcript: transcript
+      transcriptEn: structured.descriptionEn
     });
 
   } catch (error) {
