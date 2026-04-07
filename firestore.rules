@@ -1,0 +1,147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ──────────────────────────────────────────────────────────────
+    // Helper functions
+    // ──────────────────────────────────────────────────────────────
+
+    // Is the request from a signed-in user?
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Is the caller the owner of a document by UID?
+    function isOwner(uid) {
+      return isAuth() && request.auth.uid == uid;
+    }
+
+    // Does the caller have a specific role stored in their user doc?
+    function hasRole(role) {
+      return isAuth() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // users collection
+    // ──────────────────────────────────────────────────────────────
+    match /users/{userId} {
+      // Anyone authenticated can read basic user info (name, role, specialization)
+      // needed for doctor search and hospital dropdowns
+      allow read: if isAuth();
+
+      // A user can only write their own document
+      allow write: if isOwner(userId);
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // medical_records — HIPAA PHI  (most restrictive rules)
+    // ──────────────────────────────────────────────────────────────
+    match /medical_records/{recordId} {
+      // Read: only the hospital that created it OR the assigned doctor
+      allow read: if isAuth() && (
+        request.auth.uid == resource.data.hospitalId ||
+        request.auth.uid == resource.data.doctorId
+      );
+
+      // Create: only a hospital-role user, and only for their own hospitalId
+      allow create: if hasRole('hospital') &&
+        request.resource.data.hospitalId == request.auth.uid;
+
+      // Update: only the assigned doctor (to add advice/status) OR the owning hospital
+      allow update: if isAuth() && (
+        request.auth.uid == resource.data.hospitalId ||
+        request.auth.uid == resource.data.doctorId
+      );
+
+      // Delete: only the hospital that created the record
+      allow delete: if isAuth() &&
+        request.auth.uid == resource.data.hospitalId;
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // audit_logs — write-only for authenticated users, read by no one
+    // (In production: read access should be via Firebase Admin SDK only)
+    // ──────────────────────────────────────────────────────────────
+    match /audit_logs/{logId} {
+      allow create: if isAuth();
+      allow read, update, delete: if false; // Immutable from client
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // resource_history — hospital-scoped audit trail
+    // ──────────────────────────────────────────────────────────────
+    match /resource_history/{docId} {
+      allow read:   if isAuth() && request.auth.uid == resource.data.hospitalId;
+      allow create: if hasRole('hospital') &&
+        request.resource.data.hospitalId == request.auth.uid;
+      allow update, delete: if false; // Immutable snapshots
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // slots — hospital creates, doctor reads/approves, patient books
+    // ──────────────────────────────────────────────────────────────
+    match /slots/{slotId} {
+      // All authenticated users can read (needed for booking)
+      allow read: if isAuth();
+
+      // Only hospitals can create slots
+      allow create: if hasRole('hospital');
+
+      // Hospitals and doctors can update (approve/reject/edit)
+      allow update: if hasRole('hospital') || hasRole('doctor') || hasRole('patient');
+
+      // Only the owning hospital can delete
+      allow delete: if hasRole('hospital') &&
+        request.auth.uid == resource.data.hospitalId;
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // appointments — patient creates, doctor/hospital reads + updates
+    // ──────────────────────────────────────────────────────────────
+    match /appointments/{appointmentId} {
+      allow read: if isAuth() && (
+        request.auth.uid == resource.data.patientId ||
+        request.auth.uid == resource.data.doctorId  ||
+        request.auth.uid == resource.data.hospitalId
+      );
+      allow create: if isAuth();
+      allow update: if isAuth() && (
+        request.auth.uid == resource.data.doctorId  ||
+        request.auth.uid == resource.data.hospitalId ||
+        request.auth.uid == resource.data.patientId
+      );
+      allow delete: if false; // Appointments are never deleted, only status-changed
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // patients — personal health data
+    // ──────────────────────────────────────────────────────────────
+    match /patients/{patientId} {
+      allow read, write: if isOwner(patientId) || hasRole('doctor') || hasRole('hospital');
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // call_requests — voice SOS (AI server writes via Admin SDK)
+    // ──────────────────────────────────────────────────────────────
+    match /call_requests/{docId} {
+      allow read: if hasRole('doctor') || hasRole('hospital');
+      allow write: if false; // Only AI server via Admin SDK
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // hospitals — public read, hospital-only write
+    // ──────────────────────────────────────────────────────────────
+    match /hospitals/{hospitalId} {
+      allow read: if isAuth();
+      allow write: if isOwner(hospitalId);
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // Default: deny all other collections
+    // ──────────────────────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

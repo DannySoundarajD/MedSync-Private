@@ -10,7 +10,9 @@ import 'doctor_review_screen.dart';
 import 'doctor_slot_requests_screen.dart';
 import 'doctor_medical_review_screen.dart';
 import 'doctor_approved_slots_screen.dart';
+import 'doctor_clinical_patient_list_screen.dart';
 import '../providers/auth_provider.dart' as local_auth;
+import 'package:local_auth/local_auth.dart' as biometric_auth;
 
 class DoctorDashboardScreen extends StatelessWidget {
   const DoctorDashboardScreen({super.key});
@@ -29,6 +31,43 @@ class DoctorDashboardScreen extends StatelessWidget {
   static const Color _warningAmber  = Color(0xFFE65100);
   static const Color _emergencyRed  = Color(0xFFC62828);
   static const Color _dividerColor  = Color(0xFFBBD6F5);   // border: pale blue
+
+  Future<void> _authenticateAndNavigate(BuildContext context, Widget screen) async {
+    bool isAuthenticated = false;
+    try {
+      final biometric_auth.LocalAuthentication localAuth = biometric_auth.LocalAuthentication();
+      final bool canAuthenticateWithBiometrics = await localAuth.canCheckBiometrics;
+      final bool canAuthenticate = canAuthenticateWithBiometrics || await localAuth.isDeviceSupported();
+
+      if (canAuthenticate) {
+        isAuthenticated = await localAuth.authenticate(
+          localizedReason: 'Authenticate to access HIPAA records & PHI.',
+        );
+      } else {
+        // Device lacks any security completely — proceed since we can't lock
+        isAuthenticated = true;
+      }
+    } catch (e) {
+      debugPrint('Biometric error: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Authentication error: $e'), backgroundColor: Colors.redAccent),
+        );
+      }
+      return;
+    }
+
+    if (isAuthenticated && context.mounted) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Access Denied. HIPAA verification failed.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -390,42 +429,67 @@ class DoctorDashboardScreen extends StatelessWidget {
 
                 const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
-                // ── Clinical Reviews horizontal list ──
+                // ── Clinical Reviews - HIPAA single card ──
                 SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 170,
-                    child: StreamBuilder<QuerySnapshot>(
-                      stream: FirebaseFirestore.instance
-                          .collection('medical_records')
-                          .where('doctorId', isEqualTo: currentDocUid)
-                          .where('status', isEqualTo: 'awaiting_doctor_validation')
-                          .snapshots(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
-                          return Center(
-                              child: CircularProgressIndicator(
-                                  color: _successGreen, strokeWidth: 2));
-                        }
-                        final docs = snapshot.data?.docs ?? [];
-                        if (docs.isEmpty) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _buildEmptyState(
-                                'No pending clinical reviews', Icons.task_alt_rounded),
-                          );
-                        }
-                        return ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: docs.length,
-                          itemBuilder: (context, index) {
-                            final data =
-                                docs[index].data() as Map<String, dynamic>;
-                            return _buildMedicalReviewCard(
-                                context, docs[index].id, data);
-                          },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DoctorClinicalPatientListScreen(currentDocUid: currentDocUid ?? ''),
+                          ),
                         );
                       },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: _cardSurface,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: _successGreen.withOpacity(0.35), width: 1.5),
+                          boxShadow: [
+                            BoxShadow(color: _successGreen.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 4)),
+                            BoxShadow(color: _dividerColor.withOpacity(0.6), blurRadius: 4, offset: const Offset(0, 1)),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: _successGreen.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Icon(Icons.shield_rounded, color: _successGreen, size: 28),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Patient List Data',
+                                    style: TextStyle(
+                                      color: _textPrimary,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Access HIPAA Compliant Clinical Reviews',
+                                    style: TextStyle(color: _textMuted.withOpacity(0.8), fontSize: 13, fontWeight: FontWeight.w500),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.arrow_forward_ios_rounded, color: _successGreen, size: 16),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -740,7 +804,7 @@ class DoctorDashboardScreen extends StatelessWidget {
       width: 220,
       margin: const EdgeInsets.only(right: 14),
       child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DoctorReviewScreen(appointmentId: id, appointmentData: appt))),
+        onTap: () => _authenticateAndNavigate(context, DoctorReviewScreen(appointmentId: id, appointmentData: appt)),
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(16),
@@ -841,7 +905,7 @@ class DoctorDashboardScreen extends StatelessWidget {
       width: 220,
       margin: const EdgeInsets.only(right: 14),
       child: InkWell(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DoctorReviewScreen(appointmentId: id, appointmentData: appt))),
+        onTap: () => _authenticateAndNavigate(context, DoctorReviewScreen(appointmentId: id, appointmentData: appt)),
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(16),
@@ -1053,11 +1117,9 @@ class DoctorDashboardScreen extends StatelessWidget {
       width: 220,
       margin: const EdgeInsets.only(right: 14),
       child: InkWell(
-        onTap: () => Navigator.push(
+        onTap: () => _authenticateAndNavigate(
           context,
-          MaterialPageRoute(
-            builder: (_) => DoctorMedicalReviewScreen(recordId: id, recordData: data),
-          ),
+          DoctorMedicalReviewScreen(recordId: id, recordData: data),
         ),
         borderRadius: BorderRadius.circular(16),
         child: Container(

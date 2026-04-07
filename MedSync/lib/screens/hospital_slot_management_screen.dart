@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/health_provider.dart';
-import '../models/user_model.dart';
+import '../services/audit_service.dart';
 
 class HospitalSlotManagementScreen extends StatefulWidget {
   const HospitalSlotManagementScreen({super.key});
@@ -116,24 +116,62 @@ class _HospitalSlotManagementScreenState extends State<HospitalSlotManagementScr
 
   void _createSlots() async {
     if (_selectedDoctorId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a doctor')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a doctor')));
       return;
     }
+
+    // ── Validate start time is before end time ──
+    final startMinutes = _startTime.hour * 60 + _startTime.minute;
+    final endMinutes   = _endTime.hour * 60 + _endTime.minute;
+    if (endMinutes <= startMinutes) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('End time must be after start time.')));
+      return;
+    }
+
+    final capacity = int.tryParse(_capacityController.text) ?? 0;
+    if (capacity <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter a valid patient capacity.')));
+      return;
+    }
+
     final health = Provider.of<HealthProvider>(context, listen: false);
     final auth   = Provider.of<AuthProvider>(context, listen: false);
-    await health.createSlot(
-      doctorId:   _selectedDoctorId!,
-      doctorName: _selectedDoctorName!,
-      specialization: _selectedSpecialization,
-      hospitalId: auth.currentUser!.uid,
-      hospitalName: auth.currentUser!.name,
-      date:       _selectedDate,
-      startTime:  _startTime,
-      endTime:    _endTime,
-      capacity:   int.tryParse(_capacityController.text) ?? 7,
-    );
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Slots created successfully')));
+    try {
+      await health.createSlot(
+        doctorId:       _selectedDoctorId!,
+        doctorName:     _selectedDoctorName!,
+        specialization: _selectedSpecialization,
+        hospitalId:     auth.currentUser!.uid,
+        hospitalName:   auth.currentUser!.name,
+        date:           _selectedDate,
+        startTime:      _startTime,
+        endTime:        _endTime,
+        capacity:       capacity,
+      );
+
+      // HIPAA audit log
+      AuditService.log(
+        action:   'created',
+        resource: 'slots',
+        extra: {
+          'doctorId':  _selectedDoctorId,
+          'date':      _selectedDate.toIso8601String(),
+          'capacity':  capacity,
+        },
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Slot created successfully.')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Failed to create slot. Please try again.')));
+      }
     }
   }
 
@@ -148,9 +186,12 @@ class _HospitalSlotManagementScreenState extends State<HospitalSlotManagementScr
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
             // ── Create New Schedule ──
             _sectionHeader('Create New Schedule', Icons.add_circle_rounded, _tealPrimary),
             const SizedBox(height: 20),
@@ -302,11 +343,10 @@ class _HospitalSlotManagementScreenState extends State<HospitalSlotManagementScr
 
             StreamBuilder<QuerySnapshot>(
               stream: hospital?.uid == null
-                  ? null
+                  ? const Stream.empty()
                   : FirebaseFirestore.instance
                       .collection('slots')
                       .where('hospitalId', isEqualTo: hospital!.uid)
-                      .limit(50)
                       .snapshots(),
               builder: (context, snapshot) {
                 if (hospital?.uid == null) {
@@ -322,7 +362,20 @@ class _HospitalSlotManagementScreenState extends State<HospitalSlotManagementScr
                   return const Center(child: CircularProgressIndicator(color: _tealPrimary));
                 }
 
-                final docs = snapshot.data?.docs ?? [];
+                final allDocs = snapshot.data?.docs ?? [];
+                
+                // Client-side filtering to avoid Firebase composite index requirement
+                final cutoffDate = DateTime.now().subtract(const Duration(days: 30));
+                final docs = allDocs.where((doc) {
+                  final data = doc.data() as Map<String, dynamic>;
+                  try {
+                    final dt = DateTime.parse(data['dateTime'] as String);
+                    return dt.isAfter(cutoffDate) || dt.isAtSameMomentAs(cutoffDate);
+                  } catch (_) {
+                    return true;
+                  }
+                }).toList();
+
                 if (docs.isEmpty) {
                   return Container(
                     padding: const EdgeInsets.all(24),
@@ -342,7 +395,13 @@ class _HospitalSlotManagementScreenState extends State<HospitalSlotManagementScr
                 sortedDocs.sort((a, b) {
                   final aData = a.data() as Map<String, dynamic>;
                   final bData = b.data() as Map<String, dynamic>;
-                  return (aData['dateTime'] as String).compareTo(bData['dateTime'] as String);
+                  // Use DateTime.parse for correct chronological sort
+                  try {
+                    return DateTime.parse(aData['dateTime'] as String)
+                        .compareTo(DateTime.parse(bData['dateTime'] as String));
+                  } catch (_) {
+                    return 0;
+                  }
                 });
 
                 return ListView.builder(
@@ -464,7 +523,9 @@ class _HospitalSlotManagementScreenState extends State<HospitalSlotManagementScr
                 );
               },
             ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -685,6 +746,9 @@ class _HospitalSlotManagementScreenState extends State<HospitalSlotManagementScr
             onPressed: () async {
               final health = Provider.of<HealthProvider>(context, listen: false);
               await health.deleteSlot(slotId);
+              // HIPAA audit log
+              AuditService.log(
+                action: 'deleted', resource: 'slots', resourceId: slotId);
               if (mounted) Navigator.pop(context);
             },
             child: const Text('DELETE', style: TextStyle(color: Colors.redAccent)),
