@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart'; // used in date formatting below
 import '../services/pdf_service.dart';
 import '../providers/auth_provider.dart';
+import '../services/audit_service.dart';
 
 class DoctorReviewScreen extends StatefulWidget {
   final String appointmentId;
@@ -40,6 +41,14 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
     super.initState();
     _opinionController = TextEditingController(
         text: widget.appointmentData['doctor_opinion'] ?? '');
+    
+    // HIPAA §164.312(b): Audit log when Doctor views patient PHI/appointment
+    AuditService.log(
+      action: 'viewed_record',
+      resource: 'appointments',
+      resourceId: widget.appointmentId,
+      patientId: widget.appointmentData['patientId'],
+    );
   }
 
   Future<void> _updateStatus(String status) async {
@@ -59,6 +68,16 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
         'doctorId': user?.uid ?? widget.appointmentData['doctorId'],
         'doctorName': user?.name ?? widget.appointmentData['doctorName'],
       });
+
+      // HIPAA §164.312(b): Audit log when Doctor modifies PHI
+      AuditService.log(
+        action: 'updated',
+        resource: 'appointments',
+        resourceId: widget.appointmentId,
+        patientId: widget.appointmentData['patientId'],
+        extra: {'status_changed_to': status},
+      );
+
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {

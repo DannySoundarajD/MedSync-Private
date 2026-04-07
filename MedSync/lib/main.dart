@@ -9,6 +9,8 @@ import 'theme/app_theme.dart';
 import 'firebase_options.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
+import 'widgets/session_timeout_wrapper.dart';
+import 'core/app_navigator_key.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +38,11 @@ class MedSyncApp extends StatelessWidget {
       title: 'MedSync',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
+      navigatorKey: appNavigatorKey,
+      builder: (context, child) {
+        // Wraps the ENTIRE navigation stack globally
+        return SessionTimeoutWrapper(child: child ?? const SizedBox.shrink());
+      },
       home: StreamBuilder<User?>(
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {

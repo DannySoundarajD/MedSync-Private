@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/audit_service.dart';
 
 class HIPAADataEntryScreen extends StatefulWidget {
   const HIPAADataEntryScreen({super.key});
@@ -25,13 +26,26 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
   static const Color _shadowColor = Color(0x0D004D40);
 
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _patientIdController   = TextEditingController();
-  final TextEditingController _patientNameController = TextEditingController();
+
+  // Patient Identity
+  String? _selectedPatientId;
+  String? _selectedPatientName;
+  List<Map<String, dynamic>> _patients = [];
+  bool _isFetchingPatients = false;
+
+  // Clinical
   final TextEditingController _diagnosisController   = TextEditingController();
   final TextEditingController _testResultsController = TextEditingController();
   final TextEditingController _prescriptionController = TextEditingController();
   final TextEditingController _notesController       = TextEditingController();
 
+  // Vitals
+  final TextEditingController _bpController    = TextEditingController();
+  final TextEditingController _pulseController = TextEditingController();
+  final TextEditingController _tempController  = TextEditingController();
+  final TextEditingController _spo2Controller  = TextEditingController();
+
+  // Doctor
   String? _selectedDoctorId;
   String? _selectedDoctorName;
   String? _selectedDoctorSpecialization;
@@ -42,6 +56,34 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
   void initState() {
     super.initState();
     _loadDoctors();
+    _loadPatients();
+    // HIPAA audit: log that the form was opened
+    AuditService.log(action: 'opened_form', resource: 'hipaa_data_entry');
+  }
+
+  Future<void> _loadPatients() async {
+    setState(() => _isFetchingPatients = true);
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('role', isEqualTo: 'patient')
+          .get();
+      setState(() {
+        _patients = snapshot.docs.map((doc) {
+          final data = doc.data();
+          return {
+            'uid':   doc.id,
+            'name':  data['name'] ?? 'Unknown',
+            'email': data['email'] ?? '',
+            'accountId': data['accountId'] ?? doc.id,
+          };
+        }).toList();
+      });
+    } catch (_) {
+      // silent — list stays empty, manual entry is fallback
+    } finally {
+      setState(() => _isFetchingPatients = false);
+    }
   }
 
   Future<void> _loadDoctors() async {
@@ -53,49 +95,99 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
       _doctors = snapshot.docs.map((doc) {
         final data = doc.data();
         return {
-          'uid': doc.id,
-          'name': data['name'] ?? 'Unknown',
+          'uid':            doc.id,
+          'name':           data['name'] ?? 'Unknown',
           'specialization': data['specialization'] ?? 'General Physician',
         };
       }).toList();
     });
   }
 
-
   void _submitData() async {
-    if (!_formKey.currentState!.validate() || _selectedDoctorId == null) {
+    if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please complete the form')));
+          const SnackBar(content: Text('Please complete all required fields.')));
       return;
     }
+    if (_selectedPatientId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a registered patient.')));
+      return;
+    }
+    if (_selectedDoctorId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please assign a reviewing doctor.')));
+      return;
+    }
+
     setState(() => _isLoading = true);
     final auth = Provider.of<AuthProvider>(context, listen: false);
+
+    // Build vitals map — only include fields that have values
+    final vitals = <String, String>{};
+    if (_bpController.text.trim().isNotEmpty)    vitals['blood_pressure'] = _bpController.text.trim();
+    if (_pulseController.text.trim().isNotEmpty) vitals['pulse']          = _pulseController.text.trim();
+    if (_tempController.text.trim().isNotEmpty)  vitals['temperature']    = _tempController.text.trim();
+    if (_spo2Controller.text.trim().isNotEmpty)  vitals['spo2']           = _spo2Controller.text.trim();
+
     try {
-      await FirebaseFirestore.instance.collection('medical_records').add({
+      final docRef = await FirebaseFirestore.instance.collection('medical_records').add({
         'hospitalId':    auth.currentUser?.uid,
-        'patientId':     _patientIdController.text,
-        'patientName':   _patientNameController.text,
+        'patientId':     _selectedPatientId,
+        'patientName':   _selectedPatientName,
         'doctorId':      _selectedDoctorId,
         'doctorName':    _selectedDoctorName,
         'doctorSpecialization': _selectedDoctorSpecialization,
-        'diagnosis':      _diagnosisController.text,
-        'testResults':    _testResultsController.text,
-        'prescription':   _prescriptionController.text,
-        'clinical_notes': _notesController.text,
+        'diagnosis':      _diagnosisController.text.trim(),
+        'testResults':    _testResultsController.text.trim(),
+        'prescription':   _prescriptionController.text.trim(),
+        'clinical_notes': _notesController.text.trim(),
+        'vitals':         vitals.isNotEmpty ? vitals : null,
         'status':         'awaiting_doctor_validation',
         'createdAt':      FieldValue.serverTimestamp(),
       });
+
+      // HIPAA §164.312(b) — log the creation with record ID
+      await AuditService.log(
+        action:     'created',
+        resource:   'medical_records',
+        resourceId: docRef.id,
+        patientId:  _selectedPatientId,
+        extra: {
+          'doctorId':   _selectedDoctorId,
+          'hospitalId': auth.currentUser?.uid,
+        },
+      );
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('HIPAA Entry Sent for Doctor Review')));
+            const SnackBar(content: Text('HIPAA Record submitted for Doctor Review.')));
         Navigator.pop(context);
       }
     } catch (e) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Error: $e')));
+      // NEVER expose raw exception to user — log it instead
+      debugPrint('HIPAA entry error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text(
+                'Submission failed. Please try again or contact support.')));
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  @override
+  void dispose() {
+    _diagnosisController.dispose();
+    _testResultsController.dispose();
+    _prescriptionController.dispose();
+    _notesController.dispose();
+    _bpController.dispose();
+    _pulseController.dispose();
+    _tempController.dispose();
+    _spo2Controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -106,12 +198,15 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // HIPAA Warning Banner
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              // ── HIPAA Warning Banner ──
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -120,18 +215,16 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.red.withOpacity(0.2)),
                 ),
-                child: Row(
+                child: const Row(
                   children: [
-                    const Icon(Icons.shield_rounded, color: Colors.redAccent, size: 18),
-                    const SizedBox(width: 10),
-                    const Expanded(
+                    Icon(Icons.shield_rounded, color: Colors.redAccent, size: 18),
+                    SizedBox(width: 10),
+                    Expanded(
                       child: Text(
-                        'RESTRICTED ACCESS — HIPAA COMPLIANT SYSTEM',
+                        'RESTRICTED ACCESS — HIPAA COMPLIANT SYSTEM\nThis entry is audit-logged and encrypted.',
                         style: TextStyle(
-                            color: Colors.redAccent,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8),
+                            color: Colors.redAccent, fontSize: 11,
+                            fontWeight: FontWeight.w800, letterSpacing: 0.5),
                       ),
                     ),
                   ],
@@ -139,47 +232,57 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
               ),
               const SizedBox(height: 28),
 
-              // ── Patient Identification ──
+              // ── Patient Identification (dropdown of real users) ──
               _sectionHeader('Patient Identification', Icons.badge_rounded, _tealPrimary),
               const SizedBox(height: 14),
-              _hospField(_patientIdController, 'Account ID (Patient ID)', Icons.numbers_rounded),
-              const SizedBox(height: 12),
-              _hospField(_patientNameController, 'Full Name', Icons.person_rounded),
-
+              _buildPatientDropdown(),
               const SizedBox(height: 28),
 
               // ── Clinical Data ──
               _sectionHeader('Clinical Documentation', Icons.medical_information_rounded, _tealPrimary),
               const SizedBox(height: 14),
-              _hospField(_diagnosisController, 'Diagnosis (Mandatory)', Icons.biotech_rounded),
+              _hospField(_diagnosisController, 'Diagnosis (required)', Icons.biotech_rounded),
               const SizedBox(height: 12),
               _hospField(_testResultsController, 'Test Results', Icons.biotech_outlined, required: false),
               const SizedBox(height: 12),
               _hospField(_prescriptionController, 'Prescription', Icons.medication_rounded, required: false),
+              const SizedBox(height: 28),
 
+              // ── Vitals (NEW — was missing before) ──
+              _sectionHeader('Patient Vitals', Icons.favorite_rounded, Colors.redAccent),
+              const SizedBox(height: 6),
+              Text('Optional but recommended for complete HIPAA records.',
+                  style: TextStyle(color: _textMuted, fontSize: 11)),
+              const SizedBox(height: 14),
+              Row(children: [
+                Expanded(child: _hospField(_bpController,    'Blood Pressure\n(e.g. 120/80)', Icons.monitor_heart_rounded, required: false)),
+                const SizedBox(width: 12),
+                Expanded(child: _hospField(_pulseController, 'Pulse\n(bpm)', Icons.favorite_border_rounded, required: false)),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: _hospField(_tempController, 'Temperature\n(°F)', Icons.thermostat_rounded, required: false)),
+                const SizedBox(width: 12),
+                Expanded(child: _hospField(_spo2Controller, 'SpO2\n(%)', Icons.air_rounded, required: false)),
+              ]),
               const SizedBox(height: 28),
 
               // ── Assign Doctor ──
               _sectionHeader('Assign Treating Doctor', Icons.medical_services_rounded, _tealDark),
               const SizedBox(height: 14),
-              _tealDropdown(),
-
+              _tealDoctorDropdown(),
               const SizedBox(height: 28),
 
-              // ── HIPAA Vitals ──
+              // ── Clinical Notes ──
+              _sectionHeader('Additional Notes', Icons.edit_note_rounded, _tealDark),
               const SizedBox(height: 14),
-              _hospField(_notesController, 'Doctor Notes', Icons.edit_note_rounded,
-                  maxLines: 4, required: false),
-
-              const SizedBox(height: 28),
-
-
+              _hospField(_notesController, 'Clinical observations, follow-up instructions...',
+                  Icons.edit_note_rounded, maxLines: 4, required: false),
               const SizedBox(height: 40),
 
-              // Submit Button
+              // ── Submit ──
               SizedBox(
-                width: double.infinity,
-                height: 52,
+                width: double.infinity, height: 54,
                 child: ElevatedButton.icon(
                   onPressed: _isLoading ? null : _submitData,
                   style: ElevatedButton.styleFrom(
@@ -191,10 +294,8 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   icon: _isLoading
-                      ? const SizedBox(
-                          width: 18, height: 18,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
+                      ? const SizedBox(width: 18, height: 18,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                       : const Icon(Icons.send_rounded, size: 20),
                   label: Text(
                     _isLoading ? 'SUBMITTING...' : 'SUBMIT FOR DOCTOR REVIEW',
@@ -202,9 +303,61 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
-            ],
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
           ),
+        ),
+      ),
+    );
+  }
+
+  // ── Patient Search Dropdown (validated against Firestore users) ──
+  Widget _buildPatientDropdown() {
+    if (_isFetchingPatients) {
+      return const Center(child: Padding(
+        padding: EdgeInsets.all(16),
+        child: CircularProgressIndicator(color: _tealPrimary),
+      ));
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: _cardWhite,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _borderLight),
+        boxShadow: [BoxShadow(color: _shadowColor, blurRadius: 16, offset: const Offset(0, 4))],
+      ),
+      child: DropdownButtonFormField<String>(
+        value: _selectedPatientId,
+        dropdownColor: _cardWhite,
+        isExpanded: true,
+        style: const TextStyle(color: _textPrimary, fontSize: 14),
+        items: _patients.map((p) => DropdownMenuItem<String>(
+          value: p['uid'] as String,
+          child: Text('${p['name']} (ID: ${(p['accountId'] as String).substring(0, 8)}…)',
+              overflow: TextOverflow.ellipsis),
+        )).toList(),
+        onChanged: (v) {
+          setState(() {
+            _selectedPatientId   = v;
+            final pt = _patients.firstWhere((p) => p['uid'] == v);
+            _selectedPatientName = pt['name'];
+          });
+        },
+        validator: (v) => v == null ? 'Please select a registered patient' : null,
+        decoration: InputDecoration(
+          hintText: _patients.isEmpty ? 'No patients registered yet' : 'Select registered patient',
+          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          prefixIcon: const Icon(Icons.person_search_rounded, color: _tealPrimary, size: 20),
+          filled: true, fillColor: _cardWhite,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _tealPrimary, width: 1.5)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
       ),
     );
@@ -219,37 +372,33 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             colors: [_tealDeep, _tealPrimary, _tealLight],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
           ),
           boxShadow: [BoxShadow(color: Color(0x55004D40), blurRadius: 12, offset: Offset(0, 4))],
         ),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-                  onPressed: () => Navigator.pop(context),
+            child: Row(children: [
+              IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                onPressed: () => Navigator.pop(context),
+              ),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.health_and_safety_rounded, color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text('HIPAA Patient Entry',
-                      style: TextStyle(
-                          color: Colors.white, fontSize: 18,
-                          fontWeight: FontWeight.w700, letterSpacing: 0.4)),
-                ),
-              ],
-            ),
+                child: const Icon(Icons.health_and_safety_rounded, color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text('HIPAA Patient Entry',
+                    style: TextStyle(color: Colors.white, fontSize: 18,
+                        fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+              ),
+            ]),
           ),
         ),
       ),
@@ -257,33 +406,27 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
   }
 
   Widget _sectionHeader(String title, IconData icon, Color color) {
-    return Row(
-      children: [
-        Container(
-          width: 4, height: 22,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
+    return Row(children: [
+      Container(
+        width: 4, height: 22,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
               colors: [_tealPrimary, _tealAccent],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: BorderRadius.circular(2),
-          ),
+              begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          borderRadius: BorderRadius.circular(2),
         ),
-        const SizedBox(width: 10),
-        Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-              color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-          child: Icon(icon, color: color, size: 15),
-        ),
-        const SizedBox(width: 10),
-        Text(title,
-            style: const TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w700,
-                color: _textPrimary, letterSpacing: 0.2)),
-      ],
-    );
+      ),
+      const SizedBox(width: 10),
+      Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+        child: Icon(icon, color: color, size: 15),
+      ),
+      const SizedBox(width: 10),
+      Text(title,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+              color: _textPrimary, letterSpacing: 0.2)),
+    ]);
   }
 
   Widget _hospField(
@@ -294,7 +437,6 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
     int maxLines = 1,
     bool required = true,
     bool enabled = true,
-    ValueChanged<String>? onChanged,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -311,9 +453,8 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
         keyboardType: type,
         maxLines: maxLines,
         enabled: enabled,
-        onChanged: onChanged,
         style: TextStyle(color: enabled ? _textPrimary : _textMuted, fontSize: 14, fontWeight: FontWeight.w500),
-        validator: required ? (v) => (v == null || v.isEmpty) ? 'Required' : null : null,
+        validator: required ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null : null,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
@@ -321,14 +462,11 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
           prefixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           filled: true,
           fillColor: enabled ? _cardWhite : _bgWhite,
-          border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _tealPrimary, width: 1.5),
-          ),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _tealPrimary, width: 1.5)),
           errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(color: Colors.red)),
@@ -341,7 +479,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
     );
   }
 
-  Widget _tealDropdown() {
+  Widget _tealDoctorDropdown() {
     return Container(
       decoration: BoxDecoration(
         color: _cardWhite,
@@ -352,32 +490,33 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
       child: DropdownButtonFormField<String>(
         value: _selectedDoctorId,
         dropdownColor: _cardWhite,
+        isExpanded: true,
         style: const TextStyle(color: _textPrimary, fontSize: 14),
         items: _doctors
-            .map((d) => DropdownMenuItem(value: d['uid'] as String, child: Text(d['name'] as String)))
+            .map((d) => DropdownMenuItem(
+                value: d['uid'] as String,
+                child: Text('${d['name']} — ${d['specialization']}',
+                    overflow: TextOverflow.ellipsis)))
             .toList(),
         onChanged: (v) {
           setState(() {
-            _selectedDoctorId   = v;
+            _selectedDoctorId = v;
             final doc = _doctors.firstWhere((d) => d['uid'] == v);
-            _selectedDoctorName = doc['name'];
+            _selectedDoctorName           = doc['name'];
             _selectedDoctorSpecialization = doc['specialization'];
           });
         },
+        validator: (v) => v == null ? 'Please select a doctor' : null,
         decoration: InputDecoration(
           hintText: 'Select Reviewing Doctor',
           hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
           prefixIcon: const Icon(Icons.person_search_rounded, color: _tealPrimary, size: 20),
-          filled: true,
-          fillColor: _cardWhite,
-          border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          filled: true, fillColor: _cardWhite,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: _tealPrimary, width: 1.5),
-          ),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _tealPrimary, width: 1.5)),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
       ),

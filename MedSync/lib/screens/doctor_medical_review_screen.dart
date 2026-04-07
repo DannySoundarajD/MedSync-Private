@@ -287,9 +287,12 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                   children: [
                     Icon(Icons.badge_rounded, color: _textMuted, size: 12),
                     const SizedBox(width: 4),
-                    Text(
-                      'ID: ${widget.recordData['patientId'] ?? 'N/A'}',
-                      style: const TextStyle(color: _textMuted, fontSize: 12, fontWeight: FontWeight.w500),
+                    Expanded(
+                      child: Text(
+                        'ID: ${widget.recordData['patientId'] ?? 'N/A'}',
+                        style: const TextStyle(color: _textMuted, fontSize: 12, fontWeight: FontWeight.w500),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
@@ -331,9 +334,12 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
           child: Icon(icon, color: color, size: 16),
         ),
         const SizedBox(width: 10),
-        Text(
-          title,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary, letterSpacing: 0.5),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary, letterSpacing: 0.5),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );
@@ -368,13 +374,15 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
       ),
       child: TextFormField(
         controller: controller,
-        enabled: _isEditing,
+        readOnly: !_isEditing,
         style: const TextStyle(fontSize: 13, color: _textPrimary, fontWeight: FontWeight.w600),
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(color: _textMuted, fontSize: 11, fontWeight: FontWeight.w600),
           prefixIcon: Icon(icon, size: 16, color: color),
           border: InputBorder.none,
+          filled: true,
+          fillColor: Colors.transparent,
           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
           disabledBorder: InputBorder.none,
           enabledBorder: InputBorder.none,
@@ -396,13 +404,15 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
       ),
       child: TextFormField(
         controller: controller,
-        enabled: enabled,
+        readOnly: !enabled,
         maxLines: 4,
         style: const TextStyle(color: _textPrimary, fontSize: 13, fontWeight: FontWeight.w500, height: 1.5),
         decoration: InputDecoration(
           hintText: hint ?? 'Clinical notes...',
           hintStyle: TextStyle(color: _textMuted.withOpacity(0.7), fontSize: 13),
           border: InputBorder.none,
+          filled: true,
+          fillColor: Colors.transparent,
           contentPadding: const EdgeInsets.all(16),
           disabledBorder: InputBorder.none,
           enabledBorder: InputBorder.none,
@@ -434,35 +444,41 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.3,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: color.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    language.toUpperCase(),
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: color.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      language.toUpperCase(),
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
@@ -510,13 +526,16 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                   size: 16,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  type,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
+                Expanded(
+                  child: Text(
+                    type,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -553,8 +572,13 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, size: 18),
-            const SizedBox(width: 8),
-            Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            const SizedBox(width: 4),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+            ),
           ],
         ),
       ),
@@ -574,8 +598,13 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: color, size: 18),
-            const SizedBox(width: 8),
-            Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
+            const SizedBox(width: 4),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+            ),
           ],
         ),
       ),
