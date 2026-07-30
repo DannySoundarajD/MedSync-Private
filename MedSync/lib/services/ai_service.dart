@@ -6,10 +6,19 @@ import '../models/patient_model.dart';
 import '../utils/constants.dart';
 
 class AIService {
-  final String _baseUrl = dotenv.get('AI_PROXY_URL', fallback: 'https://ollama.com/api/generate');
-  final String _backendMode = dotenv.get('AI_BACKEND_MODE', fallback: 'ollama').toLowerCase();
-  final String _defaultModel = dotenv.get('OLLAMA_MODEL', fallback: 'gpt-oss:120b');
-  final String _apiKey = dotenv.get('OLLAMA_API_KEY', fallback: '797f26e5341c4c7b9ae882d30385b491.SL5XmySoWG-Qiho8d_h3CUaX');
+  static String _safeGetEnv(String key, String fallback) {
+    try {
+      if (dotenv.isInitialized) {
+        return dotenv.env[key] ?? fallback;
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
+  String get _baseUrl => _safeGetEnv('AI_PROXY_URL', 'https://ollama.com/api/generate');
+  String get _backendMode => _safeGetEnv('AI_BACKEND_MODE', 'ollama').toLowerCase();
+  String get _defaultModel => _safeGetEnv('OLLAMA_MODEL', 'gpt-oss:120b');
+  String get _apiKey => _safeGetEnv('OLLAMA_API_KEY', '797f26e5341c4c7b9ae882d30385b491.SL5XmySoWG-Qiho8d_h3CUaX');
 
   Future<String> getRhymingResponse(String input) async {
     return getAIResponse(

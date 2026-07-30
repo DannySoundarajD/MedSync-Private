@@ -6,13 +6,24 @@ import '../models/patient_model.dart';
 
 class GeminiService {
   late final GenerativeModel _model;
-  final String _apiKey = dotenv.get('GEMINI_API_KEY', fallback: '').toString();
+
+  static String _safeGetEnv(String key, String fallback) {
+    try {
+      if (dotenv.isInitialized) {
+        return dotenv.env[key] ?? fallback;
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
+  String get _apiKey => _safeGetEnv('GEMINI_API_KEY', '');
 
   GeminiService() {
-    if (_apiKey.isEmpty || _apiKey.contains('YOUR_API_KEY')) {
+    final key = _apiKey;
+    if (key.isEmpty || key.contains('YOUR_API_KEY')) {
       debugPrint('CRITICAL: Gemini API Key is missing or invalid in .env');
     }
-    _model = GenerativeModel(model: 'gemini-1.5-flash-latest', apiKey: _apiKey);
+    _model = GenerativeModel(model: 'gemini-1.5-flash-latest', apiKey: key.isEmpty ? 'dummy_key' : key);
   }
 
   Future<SymptomAnalysisResult> analyzeSymptoms({
