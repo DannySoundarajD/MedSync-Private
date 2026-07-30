@@ -8,7 +8,6 @@ import 'package:intl/intl.dart';
 import 'chat_screen.dart';
 import 'doctor_review_screen.dart';
 import 'doctor_slot_requests_screen.dart';
-import 'doctor_medical_review_screen.dart';
 import 'doctor_approved_slots_screen.dart';
 import 'doctor_clinical_patient_list_screen.dart';
 import '../providers/auth_provider.dart' as local_auth;
@@ -18,26 +17,32 @@ class DoctorDashboardScreen extends StatelessWidget {
   const DoctorDashboardScreen({super.key});
 
   // ── Light White & Blue Palette ────────────────────────────────────
-  static const Color _primaryBlue   = Color(0xFF1565C0);
-  static const Color _lightBlue     = Color(0xFF1E88E5); // keep for potential future use
-  static const Color _accentBlue    = Color(0xFF1976D2);
-  static const Color _surfaceBlue   = Color(0xFFFFFFFF);   // AppBar: white
-  static const Color _cardSurface   = Color(0xFFFFFFFF);   // cards: white
-  static const Color _deepSurface   = Color(0xFFF0F6FF);   // page bg: soft blue-white
-  static const Color _textPrimary   = Color(0xFF0D2137);   // main text: deep navy
-  static const Color _textSecondary = Color(0xFF1565C0);   // sub-text: deep blue
-  static const Color _textMuted     = Color(0xFF3D5A73);   // muted: readable slate
-  static const Color _successGreen  = Color(0xFF2E7D32);
-  static const Color _warningAmber  = Color(0xFFE65100);
-  static const Color _emergencyRed  = Color(0xFFC62828);
-  static const Color _dividerColor  = Color(0xFFBBD6F5);   // border: pale blue
+  static const Color _primaryBlue = Color(0xFF1565C0);
+  static const Color _accentBlue = Color(0xFF1976D2);
+  static const Color _cardSurface = Color(0xFFFFFFFF); // cards: white
+  static const Color _deepSurface = Color(
+    0xFFF0F6FF,
+  ); // page bg: soft blue-white
+  static const Color _textPrimary = Color(0xFF0D2137); // main text: deep navy
+  static const Color _textSecondary = Color(0xFF1565C0); // sub-text: deep blue
+  static const Color _textMuted = Color(0xFF3D5A73); // muted: readable slate
+  static const Color _successGreen = Color(0xFF2E7D32);
+  static const Color _warningAmber = Color(0xFFE65100);
+  static const Color _emergencyRed = Color(0xFFC62828);
+  static const Color _dividerColor = Color(0xFFBBD6F5); // border: pale blue
 
-  Future<void> _authenticateAndNavigate(BuildContext context, Widget screen) async {
+  Future<void> _authenticateAndNavigate(
+    BuildContext context,
+    Widget screen,
+  ) async {
     bool isAuthenticated = false;
     try {
-      final biometric_auth.LocalAuthentication localAuth = biometric_auth.LocalAuthentication();
-      final bool canAuthenticateWithBiometrics = await localAuth.canCheckBiometrics;
-      final bool canAuthenticate = canAuthenticateWithBiometrics || await localAuth.isDeviceSupported();
+      final biometric_auth.LocalAuthentication localAuth =
+          biometric_auth.LocalAuthentication();
+      final bool canAuthenticateWithBiometrics =
+          await localAuth.canCheckBiometrics;
+      final bool canAuthenticate =
+          canAuthenticateWithBiometrics || await localAuth.isDeviceSupported();
 
       if (canAuthenticate) {
         isAuthenticated = await localAuth.authenticate(
@@ -51,7 +56,10 @@ class DoctorDashboardScreen extends StatelessWidget {
       debugPrint('Biometric error: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Authentication error: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(
+            content: Text('Authentication error: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
       return;
@@ -83,7 +91,11 @@ class DoctorDashboardScreen extends StatelessWidget {
               colors: [Color(0xFF0D47A1), Color(0xFF1565C0), Color(0xFF1976D2)],
             ),
             boxShadow: [
-              BoxShadow(color: Color(0x441565C0), blurRadius: 12, offset: Offset(0, 4)),
+              BoxShadow(
+                color: Color(0x441565C0),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
             ],
           ),
           child: SafeArea(
@@ -95,10 +107,14 @@ class DoctorDashboardScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
+                      color: Colors.white.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.medical_services_rounded, color: Colors.white, size: 20),
+                    child: const Icon(
+                      Icons.medical_services_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
@@ -116,7 +132,10 @@ class DoctorDashboardScreen extends StatelessWidget {
                   StreamBuilder<QuerySnapshot>(
                     stream: FirebaseFirestore.instance
                         .collection('slots')
-                        .where('doctorId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                        .where(
+                          'doctorId',
+                          isEqualTo: FirebaseAuth.instance.currentUser?.uid,
+                        )
                         .where('assignmentStatus', isEqualTo: 'pending_doctor')
                         .snapshots(),
                     builder: (context, snapshot) {
@@ -125,11 +144,18 @@ class DoctorDashboardScreen extends StatelessWidget {
                         alignment: Alignment.center,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 22),
+                            icon: const Icon(
+                              Icons.calendar_month_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
                             tooltip: 'Slot Requests',
                             onPressed: () => Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const DoctorSlotRequestsScreen()),
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const DoctorSlotRequestsScreen(),
+                              ),
                             ),
                           ),
                           if (count > 0)
@@ -142,10 +168,17 @@ class DoctorDashboardScreen extends StatelessWidget {
                                   color: Color(0xFFEF5350),
                                   shape: BoxShape.circle,
                                 ),
-                                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
                                 child: Text(
                                   '$count',
-                                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                   textAlign: TextAlign.center,
                                 ),
                               ),
@@ -158,7 +191,10 @@ class DoctorDashboardScreen extends StatelessWidget {
                   StreamBuilder<QuerySnapshot>(
                     stream: FirebaseFirestore.instance
                         .collection('slots')
-                        .where('doctorId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
+                        .where(
+                          'doctorId',
+                          isEqualTo: FirebaseAuth.instance.currentUser?.uid,
+                        )
                         .where('assignmentStatus', isEqualTo: 'approved')
                         .snapshots(),
                     builder: (context, snapshot) {
@@ -167,11 +203,18 @@ class DoctorDashboardScreen extends StatelessWidget {
                         alignment: Alignment.center,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.event_available_rounded, color: Colors.white, size: 22),
+                            icon: const Icon(
+                              Icons.event_available_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
                             tooltip: 'Approved Slots',
                             onPressed: () => Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (_) => const DoctorApprovedSlotsScreen()),
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const DoctorApprovedSlotsScreen(),
+                              ),
                             ),
                           ),
                           if (count > 0)
@@ -184,10 +227,17 @@ class DoctorDashboardScreen extends StatelessWidget {
                                   color: Color(0xFF4CAF50),
                                   shape: BoxShape.circle,
                                 ),
-                                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
                                 child: Text(
                                   '$count',
-                                  style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                   textAlign: TextAlign.center,
                                 ),
                               ),
@@ -200,8 +250,14 @@ class DoctorDashboardScreen extends StatelessWidget {
                   StreamBuilder<QuerySnapshot>(
                     stream: FirebaseFirestore.instance
                         .collection('medical_records')
-                        .where('doctorId', isEqualTo: FirebaseAuth.instance.currentUser?.uid)
-                        .where('status', isEqualTo: 'awaiting_doctor_validation')
+                        .where(
+                          'doctorId',
+                          isEqualTo: FirebaseAuth.instance.currentUser?.uid,
+                        )
+                        .where(
+                          'status',
+                          isEqualTo: 'awaiting_doctor_validation',
+                        )
                         .snapshots(),
                     builder: (context, snapshot) {
                       final count = snapshot.data?.docs.length ?? 0;
@@ -209,7 +265,11 @@ class DoctorDashboardScreen extends StatelessWidget {
                         alignment: Alignment.center,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.fact_check_rounded, color: Colors.white, size: 22),
+                            icon: const Icon(
+                              Icons.fact_check_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
                             tooltip: 'Clinical Reviews',
                             onPressed: () {},
                           ),
@@ -220,13 +280,20 @@ class DoctorDashboardScreen extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.all(3),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.9),
+                                  color: Colors.white.withValues(alpha: 0.9),
                                   shape: BoxShape.circle,
                                 ),
-                                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                constraints: const BoxConstraints(
+                                  minWidth: 16,
+                                  minHeight: 16,
+                                ),
                                 child: Text(
                                   '$count',
-                                  style: const TextStyle(color: Color(0xFF1565C0), fontSize: 9, fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    color: Color(0xFF1565C0),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                   textAlign: TextAlign.center,
                                 ),
                               ),
@@ -252,8 +319,9 @@ class DoctorDashboardScreen extends StatelessWidget {
                             scale: 0.8,
                             child: Switch(
                               value: provider.isEmergencyMode,
-                              onChanged: (val) => provider.toggleEmergencyMode(),
-                              activeColor: const Color(0xFFEF5350),
+                              onChanged: (val) =>
+                                  provider.toggleEmergencyMode(),
+                              activeThumbColor: const Color(0xFFEF5350),
                               activeTrackColor: const Color(0xFFEF9A9A),
                               inactiveThumbColor: Colors.white60,
                               inactiveTrackColor: Colors.white24,
@@ -287,43 +355,56 @@ class DoctorDashboardScreen extends StatelessWidget {
             ),
             child: CustomScrollView(
               slivers: [
-                // ── Top padding ──
                 const SliverToBoxAdapter(child: SizedBox(height: 8)),
 
-                // ── Emergency Banner ──
                 if (isEmergency)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: _buildEmergencyBanner(),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: _buildEmergencyBanner(),
+                        ),
+                      ),
                     ),
                   ),
 
-                // ── Welcome Hero Section ──
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildWelcomeHero(context),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildWelcomeHero(context),
+                      ),
+                    ),
                   ),
                 ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-                // ── Emergency Voice Requests header ──
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildSectionHeader(
-                        'Emergency Voice Requests', Icons.record_voice_over_rounded, _emergencyRed),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildSectionHeader(
+                          'Emergency Voice Requests',
+                          Icons.record_voice_over_rounded,
+                          _emergencyRed,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
-                // ── Emergency Voice Requests horizontal list ──
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 170,
+                    height: 200,
                     child: StreamBuilder<QuerySnapshot>(
                       stream: FirebaseFirestore.instance
                           .collection('appointments')
@@ -331,17 +412,23 @@ class DoctorDashboardScreen extends StatelessWidget {
                           .where('status', isEqualTo: 'awaiting_review')
                           .snapshots(),
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return Center(
-                              child: CircularProgressIndicator(
-                                  color: _emergencyRed, strokeWidth: 2));
+                            child: CircularProgressIndicator(
+                              color: _emergencyRed,
+                              strokeWidth: 2,
+                            ),
+                          );
                         }
                         final docs = snapshot.data?.docs ?? [];
                         if (docs.isEmpty) {
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: _buildEmptyState(
-                                'No incoming SOS calls', Icons.phone_callback_rounded),
+                              'No incoming SOS calls',
+                              Icons.phone_callback_rounded,
+                            ),
                           );
                         }
                         return ListView.builder(
@@ -351,7 +438,11 @@ class DoctorDashboardScreen extends StatelessWidget {
                           itemBuilder: (context, index) {
                             final appt =
                                 docs[index].data() as Map<String, dynamic>;
-                            return _buildVoiceReviewCard(context, docs[index].id, appt);
+                            return _buildVoiceReviewCard(
+                              context,
+                              docs[index].id,
+                              appt,
+                            );
                           },
                         );
                       },
@@ -361,44 +452,56 @@ class DoctorDashboardScreen extends StatelessWidget {
 
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-                // ── AI Consultations header ──
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildSectionHeader(
-                        'Pending AI Consultations', Icons.manage_search_rounded, _accentBlue),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildSectionHeader(
+                          'Pending AI Consultations',
+                          Icons.manage_search_rounded,
+                          _accentBlue,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
-                // ── AI Consultations horizontal list ──
                 SliverToBoxAdapter(
                   child: SizedBox(
-                    height: 170,
+                    height: 200,
                     child: StreamBuilder<QuerySnapshot>(
-                      stream: isEmergency 
+                      stream: isEmergency
                           ? FirebaseFirestore.instance
-                              .collection('appointments')
-                              .where('status', isEqualTo: 'awaiting_review')
-                              .snapshots()
+                                .collection('appointments')
+                                .where('status', isEqualTo: 'awaiting_review')
+                                .snapshots()
                           : FirebaseFirestore.instance
-                              .collection('appointments')
-                              .where('doctorId', isEqualTo: currentDocUid)
-                              .where('status', isEqualTo: 'awaiting_review')
-                              .snapshots(),
+                                .collection('appointments')
+                                .where('doctorId', isEqualTo: currentDocUid)
+                                .where('status', isEqualTo: 'awaiting_review')
+                                .snapshots(),
                       builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return Center(
-                              child: CircularProgressIndicator(
-                                  color: _accentBlue, strokeWidth: 2));
+                            child: CircularProgressIndicator(
+                              color: _accentBlue,
+                              strokeWidth: 2,
+                            ),
+                          );
                         }
                         final docs = snapshot.data?.docs ?? [];
                         if (docs.isEmpty) {
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: _buildEmptyState(
-                                'No pending reviews', Icons.pending_actions_rounded),
+                              'No pending reviews',
+                              Icons.pending_actions_rounded,
+                            ),
                           );
                         }
                         return ListView.builder(
@@ -408,7 +511,11 @@ class DoctorDashboardScreen extends StatelessWidget {
                           itemBuilder: (context, index) {
                             final appt =
                                 docs[index].data() as Map<String, dynamic>;
-                            return _buildReviewCard(context, docs[index].id, appt);
+                            return _buildReviewCard(
+                              context,
+                              docs[index].id,
+                              appt,
+                            );
                           },
                         );
                       },
@@ -418,76 +525,115 @@ class DoctorDashboardScreen extends StatelessWidget {
 
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-                // ── Clinical Reviews header ──
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildSectionHeader(
-                        'Clinical Reviews', Icons.biotech_rounded, _successGreen),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildSectionHeader(
+                          'Clinical Reviews',
+                          Icons.biotech_rounded,
+                          _successGreen,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
 
                 const SliverToBoxAdapter(child: SizedBox(height: 12)),
 
-                // ── Clinical Reviews - HIPAA single card ──
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => DoctorClinicalPatientListScreen(currentDocUid: currentDocUid ?? ''),
-                          ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: _cardSurface,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => DoctorClinicalPatientListScreen(
+                                  currentDocUid: currentDocUid ?? '',
+                                ),
+                              ),
+                            );
+                          },
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _successGreen.withOpacity(0.35), width: 1.5),
-                          boxShadow: [
-                            BoxShadow(color: _successGreen.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 4)),
-                            BoxShadow(color: _dividerColor.withOpacity(0.6), blurRadius: 4, offset: const Offset(0, 1)),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                color: _successGreen.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: _cardSurface,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _successGreen.withValues(alpha: 0.35),
+                                width: 1.5,
                               ),
-                              child: const Icon(Icons.shield_rounded, color: _successGreen, size: 28),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _successGreen.withValues(alpha: 0.08),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                                BoxShadow(
+                                  color: _dividerColor.withValues(alpha: 0.6),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Patient List Data',
-                                    style: TextStyle(
-                                      color: _textPrimary,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 52,
+                                  height: 52,
+                                  decoration: BoxDecoration(
+                                    color: _successGreen.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(14),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Access HIPAA Compliant Clinical Reviews',
-                                    style: TextStyle(color: _textMuted.withOpacity(0.8), fontSize: 13, fontWeight: FontWeight.w500),
+                                  child: const Icon(
+                                    Icons.shield_rounded,
+                                    color: _successGreen,
+                                    size: 28,
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Patient List Data',
+                                        style: TextStyle(
+                                          color: _textPrimary,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Access HIPAA Compliant Clinical Reviews',
+                                        style: TextStyle(
+                                          color: _textMuted.withValues(
+                                            alpha: 0.8,
+                                          ),
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  color: _successGreen,
+                                  size: 16,
+                                ),
+                              ],
                             ),
-                            const Icon(Icons.arrow_forward_ios_rounded, color: _successGreen, size: 16),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -496,12 +642,19 @@ class DoctorDashboardScreen extends StatelessWidget {
 
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
 
-                // ── Confirmed Queue header ──
                 SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: _buildSectionHeader(
-                        'Confirmed Queue', Icons.playlist_add_check_circle_rounded, _textSecondary),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 960),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildSectionHeader(
+                          'Confirmed Queue',
+                          Icons.playlist_add_check_circle_rounded,
+                          _textSecondary,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
 
@@ -519,55 +672,73 @@ class DoctorDashboardScreen extends StatelessWidget {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return SliverToBoxAdapter(
                         child: Center(
-                            child: CircularProgressIndicator(
-                                color: _accentBlue, strokeWidth: 2)),
+                          child: CircularProgressIndicator(
+                            color: _accentBlue,
+                            strokeWidth: 2,
+                          ),
+                        ),
                       );
                     }
                     final docs = snapshot.data?.docs ?? [];
                     if (docs.isEmpty) {
                       return SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 32),
-                          child: Column(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  color: _primaryBlue.withOpacity(0.08),
-                                  shape: BoxShape.circle,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 32,
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: _primaryBlue.withValues(alpha: 0.08),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.calendar_today_rounded,
+                                    size: 40,
+                                    color: _textMuted,
+                                  ),
                                 ),
-                                child: Icon(Icons.calendar_today_rounded,
-                                    size: 40, color: _textMuted),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'No confirmed appointments',
-                                style: TextStyle(
-                                    color: _textMuted.withOpacity(0.6),
-                                    fontSize: 13),
-                              ),
-                            ],
+                                const SizedBox(height: 12),
+                                Text(
+                                  'No confirmed appointments',
+                                  style: TextStyle(
+                                    color: _textMuted.withValues(alpha: 0.6),
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    }
-                    return SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      sliver: SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final appt =
-                                docs[index].data() as Map<String, dynamic>;
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: _buildAppointmentTile(context, appt),
-                            );
-                          },
-                          childCount: docs.length,
                         ),
                       ),
                     );
+                  }
+                  return SliverToBoxAdapter(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 960),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                          child: Column(
+                            children: List.generate(docs.length, (index) {
+                              final appt =
+                                  docs[index].data() as Map<String, dynamic>;
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: _buildAppointmentTile(context, appt),
+                              );
+                            }),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
                   },
                 ),
               ],
@@ -595,7 +766,7 @@ class DoctorDashboardScreen extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.12),
+            color: color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(9),
           ),
           child: Icon(icon, color: color, size: 17),
@@ -619,7 +790,7 @@ class DoctorDashboardScreen extends StatelessWidget {
     return Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: _primaryBlue.withOpacity(0.04),
+        color: _primaryBlue.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _dividerColor, width: 1.5),
       ),
@@ -629,7 +800,7 @@ class DoctorDashboardScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: _primaryBlue.withOpacity(0.08),
+              color: _primaryBlue.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: _textMuted, size: 28),
@@ -637,7 +808,11 @@ class DoctorDashboardScreen extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             message,
-            style: TextStyle(color: _textMuted, fontSize: 12, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: _textMuted,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -650,20 +825,27 @@ class DoctorDashboardScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [_emergencyRed.withOpacity(0.15), _emergencyRed.withOpacity(0.08)],
+          colors: [
+            _emergencyRed.withValues(alpha: 0.15),
+            _emergencyRed.withValues(alpha: 0.08),
+          ],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _emergencyRed.withOpacity(0.3)),
+        border: Border.all(color: _emergencyRed.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: _emergencyRed.withOpacity(0.2),
+              color: _emergencyRed.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.notification_important_rounded, color: _emergencyRed, size: 20),
+            child: const Icon(
+              Icons.notification_important_rounded,
+              color: _emergencyRed,
+              size: 20,
+            ),
           ),
           const SizedBox(width: 14),
           const Expanded(
@@ -672,7 +854,12 @@ class DoctorDashboardScreen extends StatelessWidget {
               children: [
                 Text(
                   'DISASTER MODE ACTIVE',
-                  style: TextStyle(color: _emergencyRed, fontWeight: FontWeight.w700, fontSize: 13, letterSpacing: 0.5),
+                  style: TextStyle(
+                    color: _emergencyRed,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    letterSpacing: 0.5,
+                  ),
                 ),
                 SizedBox(height: 2),
                 Text(
@@ -704,7 +891,7 @@ class DoctorDashboardScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0D47A1).withOpacity(0.3),
+            color: const Color(0xFF0D47A1).withValues(alpha: 0.3),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -722,7 +909,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                   Text(
                     _getGreeting(),
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.8),
+                      color: Colors.white.withValues(alpha: 0.8),
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
@@ -742,9 +929,11 @@ class DoctorDashboardScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
+                  color: Colors.white.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withOpacity(0.1)),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.1),
+                  ),
                 ),
                 child: const Icon(
                   Icons.local_hospital_rounded,
@@ -758,7 +947,7 @@ class DoctorDashboardScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
+              color: Colors.white.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -790,30 +979,45 @@ class DoctorDashboardScreen extends StatelessWidget {
   }
 
   // ── Voice Review Card ──
-  Widget _buildVoiceReviewCard(BuildContext context, String id, Map<String, dynamic> appt) {
-    const Color _emergencyRed  = Color(0xFFC62828);
-    const Color _cardSurface   = Color(0xFFFFFFFF);
-    const Color _textMuted     = Color(0xFF3D5A73);
-    const Color _textPrimary   = Color(0xFF0D2137);
-    
-    final hasTranslation = appt['voiceTranscriptEn'] != null && 
-                          (appt['voiceTranscriptEn'] as String).isNotEmpty &&
-                          appt['voiceTranscriptEn'] != appt['voiceTranscript'];
-    
+  Widget _buildVoiceReviewCard(
+    BuildContext context,
+    String id,
+    Map<String, dynamic> appt,
+  ) {
+    const Color emergencyRed = Color(0xFFC62828);
+    const Color cardSurface = Color(0xFFFFFFFF);
+    const Color textMuted = Color(0xFF3D5A73);
+    const Color textPrimary = Color(0xFF0D2137);
+
+    final hasTranslation =
+        appt['voiceTranscriptEn'] != null &&
+        (appt['voiceTranscriptEn'] as String).isNotEmpty &&
+        appt['voiceTranscriptEn'] != appt['voiceTranscript'];
+
     return Container(
       width: 220,
       margin: const EdgeInsets.only(right: 14),
       child: InkWell(
-        onTap: () => _authenticateAndNavigate(context, DoctorReviewScreen(appointmentId: id, appointmentData: appt)),
+        onTap: () => _authenticateAndNavigate(
+          context,
+          DoctorReviewScreen(appointmentId: id, appointmentData: appt),
+        ),
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: _cardSurface,
+            color: cardSurface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _emergencyRed.withOpacity(0.35), width: 1.5),
+            border: Border.all(
+              color: emergencyRed.withValues(alpha: 0.35),
+              width: 1.5,
+            ),
             boxShadow: [
-              BoxShadow(color: _emergencyRed.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 4)),
+              BoxShadow(
+                color: emergencyRed.withValues(alpha: 0.08),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
             ],
           ),
           child: Column(
@@ -825,17 +1029,25 @@ class DoctorDashboardScreen extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: _emergencyRed.withOpacity(0.1),
+                      color: emergencyRed.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(Icons.phone_in_talk_rounded, color: _emergencyRed, size: 16),
+                    child: const Icon(
+                      Icons.phone_in_talk_rounded,
+                      color: emergencyRed,
+                      size: 16,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       appt['patientName'] ?? 'Voice Caller',
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _emergencyRed),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: emergencyRed,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -844,15 +1056,31 @@ class DoctorDashboardScreen extends StatelessWidget {
               const Spacer(),
               Row(
                 children: [
-                  Icon(Icons.description_outlined, color: _textMuted, size: 12),
+                  Icon(Icons.description_outlined, color: textMuted, size: 12),
                   const SizedBox(width: 4),
-                  const Text('AI Transcript Summary', style: TextStyle(color: _textMuted, fontSize: 10, fontWeight: FontWeight.bold)),
+                  const Text(
+                    'AI Transcript Summary',
+                    style: TextStyle(
+                      color: textMuted,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
-                _ensureString(appt['ai_medicine'] ?? appt['patientSymptoms'] ?? 'Listening to recording...'),
-                style: const TextStyle(color: _textPrimary, fontSize: 11, height: 1.3, fontWeight: FontWeight.w500),
+                _ensureString(
+                  appt['ai_medicine'] ??
+                      appt['patientSymptoms'] ??
+                      'Listening to recording...',
+                ),
+                style: const TextStyle(
+                  color: textPrimary,
+                  fontSize: 11,
+                  height: 1.3,
+                  fontWeight: FontWeight.w500,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -861,34 +1089,66 @@ class DoctorDashboardScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2196F3).withOpacity(0.1),
+                      color: const Color(0xFF2196F3).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFF2196F3).withOpacity(0.3), width: 0.5),
+                      border: Border.all(
+                        color: const Color(0xFF2196F3).withValues(alpha: 0.3),
+                        width: 0.5,
+                      ),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.translate_rounded, color: Color(0xFF2196F3), size: 10),
-                        const SizedBox(width: 3),
-                        Text('Translation Available', style: TextStyle(color: Color(0xFF2196F3), fontSize: 8, fontWeight: FontWeight.w700)),
+                        Icon(
+                          Icons.translate_rounded,
+                          color: Color(0xFF2196F3),
+                          size: 10,
+                        ),
+                        SizedBox(width: 3),
+                        Text(
+                          'Translation Available',
+                          style: TextStyle(
+                            color: Color(0xFF2196F3),
+                            fontSize: 8,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
-                  color: _emergencyRed.withOpacity(0.1),
+                  color: emergencyRed.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.emergency_rounded, color: _emergencyRed, size: 10),
-                    const SizedBox(width: 4),
-                    const Text('VOICE SOS', style: TextStyle(color: _emergencyRed, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+                    Icon(
+                      Icons.emergency_rounded,
+                      color: emergencyRed,
+                      size: 10,
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'VOICE SOS',
+                      style: TextStyle(
+                        color: emergencyRed,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -900,22 +1160,40 @@ class DoctorDashboardScreen extends StatelessWidget {
   }
 
   // ── Review Card (AI Consultations) ──
-  Widget _buildReviewCard(BuildContext context, String id, Map<String, dynamic> appt) {
+  Widget _buildReviewCard(
+    BuildContext context,
+    String id,
+    Map<String, dynamic> appt,
+  ) {
     return Container(
       width: 220,
       margin: const EdgeInsets.only(right: 14),
       child: InkWell(
-        onTap: () => _authenticateAndNavigate(context, DoctorReviewScreen(appointmentId: id, appointmentData: appt)),
+        onTap: () => _authenticateAndNavigate(
+          context,
+          DoctorReviewScreen(appointmentId: id, appointmentData: appt),
+        ),
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: _cardSurface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _warningAmber.withOpacity(0.35), width: 1.5),
+            border: Border.all(
+              color: _warningAmber.withValues(alpha: 0.35),
+              width: 1.5,
+            ),
             boxShadow: [
-              BoxShadow(color: _warningAmber.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 4)),
-              BoxShadow(color: _dividerColor.withOpacity(0.6), blurRadius: 4, offset: const Offset(0, 1)),
+              BoxShadow(
+                color: _warningAmber.withValues(alpha: 0.08),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+              BoxShadow(
+                color: _dividerColor.withValues(alpha: 0.6),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
             ],
           ),
           child: Column(
@@ -927,20 +1205,28 @@ class DoctorDashboardScreen extends StatelessWidget {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: _accentBlue.withOpacity(0.12),
+                      color: _accentBlue.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       appt['patientName']?[0] ?? 'P',
-                      style: const TextStyle(color: _accentBlue, fontSize: 13, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        color: _accentBlue,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       appt['patientName'] ?? 'Unknown',
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: _textPrimary),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: _textPrimary,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -949,32 +1235,65 @@ class DoctorDashboardScreen extends StatelessWidget {
               const Spacer(),
               Row(
                 children: [
-                  Icon(Icons.auto_awesome_rounded, color: _accentBlue, size: 12),
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    color: _accentBlue,
+                    size: 12,
+                  ),
                   const SizedBox(width: 4),
-                  Text('AI Suggestion', style: TextStyle(color: _accentBlue, fontSize: 11, fontWeight: FontWeight.w700)),
+                  Text(
+                    'AI Suggestion',
+                    style: TextStyle(
+                      color: _accentBlue,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
                 _ensureString(appt['ai_medicine']),
-                style: const TextStyle(color: _textPrimary, fontSize: 12, height: 1.4, fontWeight: FontWeight.w500),
+                style: const TextStyle(
+                  color: _textPrimary,
+                  fontSize: 12,
+                  height: 1.4,
+                  fontWeight: FontWeight.w500,
+                ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
-                  color: _warningAmber.withOpacity(0.1),
+                  color: _warningAmber.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: _warningAmber.withOpacity(0.2)),
+                  border: Border.all(
+                    color: _warningAmber.withValues(alpha: 0.2),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.pending_actions_rounded, color: _warningAmber, size: 10),
+                    Icon(
+                      Icons.pending_actions_rounded,
+                      color: _warningAmber,
+                      size: 10,
+                    ),
                     const SizedBox(width: 4),
-                    const Text('NEEDS REVIEW', style: TextStyle(color: _warningAmber, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
+                    const Text(
+                      'NEEDS REVIEW',
+                      style: TextStyle(
+                        color: _warningAmber,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -986,7 +1305,10 @@ class DoctorDashboardScreen extends StatelessWidget {
   }
 
   // ── Appointment Tile (Confirmed Queue) ──
-  Widget _buildAppointmentTile(BuildContext context, Map<String, dynamic> appt) {
+  Widget _buildAppointmentTile(
+    BuildContext context,
+    Map<String, dynamic> appt,
+  ) {
     final DateTime time = DateTime.parse(appt['time']);
     final auth = Provider.of<local_auth.AuthProvider>(context, listen: false);
 
@@ -996,8 +1318,16 @@ class DoctorDashboardScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _dividerColor, width: 1.5),
         boxShadow: [
-          BoxShadow(color: _primaryBlue.withOpacity(0.07), blurRadius: 12, offset: const Offset(0, 4)),
-          BoxShadow(color: _dividerColor.withOpacity(0.5), blurRadius: 4, offset: const Offset(0, 1)),
+          BoxShadow(
+            color: _primaryBlue.withValues(alpha: 0.07),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: _dividerColor.withValues(alpha: 0.5),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
         ],
       ),
       child: IntrinsicHeight(
@@ -1016,12 +1346,15 @@ class DoctorDashboardScreen extends StatelessWidget {
             ),
             Expanded(
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
                 leading: Container(
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: _primaryBlue.withOpacity(0.1),
+                    color: _primaryBlue.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
@@ -1048,7 +1381,11 @@ class DoctorDashboardScreen extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       DateFormat('hh:mm a').format(time),
-                      style: TextStyle(color: _textMuted, fontSize: 12, fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        color: _textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
@@ -1057,11 +1394,15 @@ class DoctorDashboardScreen extends StatelessWidget {
                   children: [
                     Container(
                       decoration: BoxDecoration(
-                        color: _primaryBlue.withOpacity(0.08),
+                        color: _primaryBlue.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.chat_bubble_outline_rounded, color: _accentBlue, size: 18),
+                        icon: const Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          color: _accentBlue,
+                          size: 18,
+                        ),
                         onPressed: () {
                           Navigator.push(
                             context,
@@ -1078,22 +1419,31 @@ class DoctorDashboardScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
-                        color: _successGreen.withOpacity(0.1),
+                        color: _successGreen.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: _successGreen.withOpacity(0.25)),
+                        border: Border.all(
+                          color: _successGreen.withValues(alpha: 0.25),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.task_alt_rounded, color: _successGreen, size: 10),
+                          Icon(
+                            Icons.task_alt_rounded,
+                            color: _successGreen,
+                            size: 10,
+                          ),
                           const SizedBox(width: 4),
                           const Text(
                             'CONFIRMED',
                             style: TextStyle(
                               color: _successGreen,
-                              fontSize: 9,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.3,
                             ),
@@ -1106,99 +1456,6 @@ class DoctorDashboardScreen extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  // ── Medical Review Card (Clinical Reviews) ──
-  Widget _buildMedicalReviewCard(BuildContext context, String id, Map<String, dynamic> data) {
-    return Container(
-      width: 220,
-      margin: const EdgeInsets.only(right: 14),
-      child: InkWell(
-        onTap: () => _authenticateAndNavigate(
-          context,
-          DoctorMedicalReviewScreen(recordId: id, recordData: data),
-        ),
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: _cardSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _successGreen.withOpacity(0.35), width: 1.5),
-            boxShadow: [
-              BoxShadow(color: _successGreen.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 4)),
-              BoxShadow(color: _dividerColor.withOpacity(0.6), blurRadius: 4, offset: const Offset(0, 1)),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: _successGreen.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      data['patientName']?[0] ?? 'P',
-                      style: const TextStyle(color: _successGreen, fontSize: 13, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      data['patientName'] ?? 'Unknown',
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: _textPrimary),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  Icon(Icons.monitor_heart_rounded, color: _successGreen, size: 12),
-                  const SizedBox(width: 4),
-                  Text('Vitals Uploaded', style: TextStyle(color: _successGreen, fontSize: 11, fontWeight: FontWeight.w700)),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Icon(Icons.favorite_rounded, color: _textMuted, size: 11),
-                  const SizedBox(width: 4),
-                  Text(
-                    'BP: ${data['vitals']?['blood_pressure'] ?? '--'}',
-                    style: const TextStyle(color: _textPrimary, fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: _successGreen.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: _successGreen.withOpacity(0.2)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.biotech_rounded, color: _successGreen, size: 10),
-                    const SizedBox(width: 4),
-                    const Text('CLINICAL REVIEW', style: TextStyle(color: _successGreen, fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 0.3)),
-                  ],
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

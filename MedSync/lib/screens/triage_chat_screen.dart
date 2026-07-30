@@ -55,10 +55,7 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
     setState(() {
       _isLoading = false;
       if (response['status'] == 'continue') {
-        _messages.add({
-          'role': 'assistant',
-          'content': response['question'],
-        });
+        _messages.add({'role': 'assistant', 'content': response['question']});
       } else {
         _isComplete = true;
         _finalAnalysis = SymptomAnalysisResult(
@@ -71,7 +68,8 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
         );
         _messages.add({
           'role': 'assistant',
-          'content': 'Triage complete. Based on our conversation, I recommend seeing a ${response['specialization']}. ${response['recommendation']}',
+          'content':
+              'Triage complete. Based on our conversation, I recommend seeing a ${response['specialization']}. ${response['recommendation']}',
         });
       }
     });
@@ -79,11 +77,15 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
   }
 
   PriorityLevel _parsePriority(String? p) {
-    if (p == null) return PriorityLevel.Green;
+    if (p == null) return PriorityLevel.green;
     switch (p.toLowerCase()) {
-      case 'red': return PriorityLevel.Red;
-      case 'yellow': return PriorityLevel.Yellow;
-      default: return PriorityLevel.Green;
+      case 'red':
+        return PriorityLevel.red;
+      case 'yellow':
+        return PriorityLevel.yellow;
+      case 'green':
+      default:
+        return PriorityLevel.green;
     }
   }
 
@@ -141,7 +143,13 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('AI Triage Assistant', style: TextStyle(color: AppTheme.lavLightText, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'AI Triage Assistant',
+          style: TextStyle(
+            color: AppTheme.lavLightText,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         backgroundColor: Colors.white,
         elevation: 1,
         iconTheme: const IconThemeData(color: AppTheme.lavLightText),
@@ -149,104 +157,144 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
           if (!_isComplete)
             TextButton.icon(
               onPressed: _isLoading ? null : _skipAndAnalyze,
-              icon: const Icon(Icons.bolt, color: AppTheme.lavLightPrimary, size: 20),
-              label: const Text('SKIP & ANALYZE', style: TextStyle(color: AppTheme.lavLightPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
+              icon: const Icon(
+                Icons.bolt,
+                color: AppTheme.lavLightPrimary,
+                size: 20,
+              ),
+              label: const Text(
+                'SKIP & ANALYZE',
+                style: TextStyle(
+                  color: AppTheme.lavLightPrimary,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
             ),
           const SizedBox(width: 8),
         ],
       ),
       backgroundColor: AppTheme.lavLightBg,
       body: Column(
-          children: [
-            Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.all(16),
-                itemCount: _messages.length + (_isLoading ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (index == _messages.length) {
-                    return _buildLoadingBubble();
-                  }
-                  final msg = _messages[index];
-                  final isUser = msg['role'] == 'user';
-                  return _buildMessageBubble(msg['content']!, isUser);
-                },
-              ),
+        children: [
+          Expanded(
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(16),
+              itemCount: _messages.length + (_isLoading ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == _messages.length) {
+                  return _buildLoadingBubble();
+                }
+                final msg = _messages[index];
+                final isUser = msg['role'] == 'user';
+                return _buildMessageBubble(msg['content']!, isUser);
+              },
             ),
-            if (_isComplete)
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _isSaving ? null : () async {
-                      debugPrint("DEBUG: Continue button pressed");
-                      if (_finalAnalysis == null) {
-                        debugPrint("DEBUG: _finalAnalysis is null!");
-                        return;
-                      }
-                      debugPrint("DEBUG: Final Analysis Specialization: ${_finalAnalysis?.specialization}");
-                      
-                      setState(() => _isSaving = true);
-                      try {
-                        final health = Provider.of<HealthProvider>(context, listen: false);
-                        debugPrint("DEBUG: HealthProvider accessed");
-                        
-                        // Ensure patient data is loaded if somehow missing in state
-                        if (health.currentPatient == null) {
-                          debugPrint("DEBUG: health.currentPatient is null, loading data...");
-                          await health.loadPatientData();
-                        }
-                        
-                        if (health.currentPatient == null) {
-                          debugPrint("DEBUG: health.currentPatient still null after load!");
-                          throw Exception("Patient record not found. Please try registering again.");
-                        }
+          ),
+          if (_isComplete)
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
+                          debugPrint("DEBUG: Continue button pressed");
+                          if (_finalAnalysis == null) {
+                            debugPrint("DEBUG: _finalAnalysis is null!");
+                            return;
+                          }
+                          debugPrint(
+                            "DEBUG: Final Analysis Specialization: ${_finalAnalysis?.specialization}",
+                          );
 
-                        debugPrint("DEBUG: Saving result to provider...");
-                        await health.updateTriageResult(_finalAnalysis!);
-                        debugPrint("DEBUG: Save successful");
-                        
-                        if (mounted) {
-                          debugPrint("DEBUG: Navigating to DoctorListScreen...");
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => DoctorListScreen(
-                                isBookingMode: true,
-                                suggestedSpecialization: _finalAnalysis?.specialization,
+                          setState(() => _isSaving = true);
+                          try {
+                            final health = Provider.of<HealthProvider>(
+                              context,
+                              listen: false,
+                            );
+                            debugPrint("DEBUG: HealthProvider accessed");
+
+                            // Ensure patient data is loaded if somehow missing in state
+                            if (health.currentPatient == null) {
+                              debugPrint(
+                                "DEBUG: health.currentPatient is null, loading data...",
+                              );
+                              await health.loadPatientData();
+                            }
+
+                            if (health.currentPatient == null) {
+                              debugPrint(
+                                "DEBUG: health.currentPatient still null after load!",
+                              );
+                              throw Exception(
+                                "Patient record not found. Please try registering again.",
+                              );
+                            }
+
+                            debugPrint("DEBUG: Saving result to provider...");
+                            await health.updateTriageResult(_finalAnalysis!);
+                            debugPrint("DEBUG: Save successful");
+
+                            if (!context.mounted) return;
+                            debugPrint(
+                              "DEBUG: Navigating to DoctorListScreen...",
+                            );
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => DoctorListScreen(
+                                  isBookingMode: true,
+                                  suggestedSpecialization:
+                                      _finalAnalysis?.specialization,
+                                ),
                               ),
-                            ),
-                          );
-                        }
-                      } catch (e, stack) {
-                        debugPrint("DEBUG: Error in completion button: $e");
-                        debugPrint("DEBUG: StackTrace: $stack");
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Error: ${e.toString()}')),
-                          );
-                        }
-                      } finally {
-                        if (mounted) setState(() => _isSaving = false);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.lavLightPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      elevation: 5,
+                            );
+                          } catch (e, stack) {
+                            debugPrint("DEBUG: Error in completion button: $e");
+                            debugPrint("DEBUG: StackTrace: $stack");
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Error: ${e.toString()}'),
+                                ),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _isSaving = false);
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.lavLightPrimary,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    child: _isSaving 
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('CONTINUE TO DOCTOR SELECTION', style: TextStyle(fontWeight: FontWeight.bold)),
+                    elevation: 5,
                   ),
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'CONTINUE TO DOCTOR SELECTION',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
                 ),
-              )
-            else
-              _buildInputArea(),
-          ],
-        ),
+              ),
+            )
+          else
+            _buildInputArea(),
+        ],
+      ),
     );
   }
 
@@ -256,7 +304,9 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.all(16),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         decoration: BoxDecoration(
           color: isUser ? AppTheme.lavLightPrimary : Colors.white,
           borderRadius: BorderRadius.only(
@@ -267,12 +317,19 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
           ),
           border: isUser ? null : Border.all(color: AppTheme.lavLightBorder),
           boxShadow: [
-            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 5, offset: const Offset(0, 2)),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 5,
+              offset: const Offset(0, 2),
+            ),
           ],
         ),
         child: Text(
           text,
-          style: TextStyle(color: isUser ? Colors.white : AppTheme.lavLightText, fontSize: 15),
+          style: TextStyle(
+            color: isUser ? Colors.white : AppTheme.lavLightText,
+            fontSize: 15,
+          ),
         ),
       ),
     );
@@ -296,7 +353,10 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
         child: const SizedBox(
           width: 20,
           height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.lavLightPrimary),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: AppTheme.lavLightPrimary,
+          ),
         ),
       ),
     );
@@ -318,10 +378,16 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
               decoration: InputDecoration(
                 hintText: 'Type your answer here...',
                 hintStyle: TextStyle(color: AppTheme.lavLightTextLow),
-                fillColor: AppTheme.lavLightMid.withOpacity(0.05),
+                fillColor: AppTheme.lavLightMid.withValues(alpha: 0.05),
                 filled: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
               ),
               onSubmitted: (_) => _sendMessage(),
             ),

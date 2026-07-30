@@ -73,5 +73,4 @@ class DefaultFirebaseOptions {
     authDomain: 'medsync-nxtgen-5579.firebaseapp.com',
     storageBucket: 'medsync-nxtgen-5579.firebasestorage.app',
   );
-
 }

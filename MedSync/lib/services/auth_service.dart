@@ -41,7 +41,7 @@ class AuthService {
         email: email,
         password: password,
       );
-      
+
       final newUser = MedSyncUser(
         uid: credential.user!.uid,
         accountId: credential.user!.uid,
@@ -71,7 +71,10 @@ class AuthService {
         relatedDoctorIds: userData?.relatedDoctorIds,
       );
 
-      await _firestore.collection('users').doc(newUser.uid).set(newUser.toMap());
+      await _firestore
+          .collection('users')
+          .doc(newUser.uid)
+          .set(newUser.toMap());
       return newUser;
     } catch (e) {
       debugPrint('AuthService SignUp Error: $e');
@@ -85,8 +88,11 @@ class AuthService {
         email: email,
         password: password,
       );
-      
-      final doc = await _firestore.collection('users').doc(credential.user!.uid).get();
+
+      final doc = await _firestore
+          .collection('users')
+          .doc(credential.user!.uid)
+          .get();
       if (doc.exists) {
         return MedSyncUser.fromMap(doc.data()!);
       }
@@ -116,7 +122,9 @@ class AuthService {
           .collection('users')
           .where('role', isEqualTo: UserRole.doctor.name)
           .get();
-      return snapshot.docs.map((doc) => MedSyncUser.fromMap(doc.data())).toList();
+      return snapshot.docs
+          .map((doc) => MedSyncUser.fromMap(doc.data()))
+          .toList();
     } catch (e) {
       debugPrint('AuthService getAllDoctors Error: $e');
       return [];
@@ -129,7 +137,9 @@ class AuthService {
           .collection('users')
           .where('role', isEqualTo: UserRole.hospital.name)
           .get();
-      return snapshot.docs.map((doc) => MedSyncUser.fromMap(doc.data())).toList();
+      return snapshot.docs
+          .map((doc) => MedSyncUser.fromMap(doc.data()))
+          .toList();
     } catch (e) {
       debugPrint('AuthService getAllHospitals Error: $e');
       return [];

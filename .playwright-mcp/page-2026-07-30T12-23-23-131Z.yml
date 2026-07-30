@@ -1,0 +1,62 @@
+- generic [ref=f6e49]:
+  - complementary [ref=f6e50]:
+    - generic [ref=f6e51]:
+      - generic [ref=f6e52]: MedSync
+      - generic [ref=f6e53]: patient
+    - navigation [ref=f6e54]:
+      - button "Dashboard" [ref=f6e55] [cursor=pointer]
+      - button "Triage AI" [ref=f6e63] [cursor=pointer]
+      - button "Doctors" [ref=f6e68] [cursor=pointer]
+      - button "Profile" [ref=f6e76] [cursor=pointer]
+      - button "Chat" [ref=f6e82] [cursor=pointer]
+    - generic [ref=f6e87]:
+      - generic [ref=f6e88]:
+        - generic [ref=f6e89]: T
+        - generic [ref=f6e90]:
+          - generic [ref=f6e91]: Test Patient
+          - generic [ref=f6e92]: test@patient.com
+      - button "Sign Out" [ref=f6e93] [cursor=pointer]
+  - main [ref=f6e97]:
+    - generic [ref=f6e99]:
+      - generic [ref=f6e100]:
+        - generic [ref=f6e101]:
+          - heading "Welcome back, Test 👋" [level=1] [ref=f6e102]
+          - paragraph [ref=f6e103]: Here's your health summary for today
+        - generic [ref=f6e104]: Thursday, July 30
+      - generic [ref=f6e105]:
+        - generic [ref=f6e110]:
+          - generic [ref=f6e111]: "0"
+          - generic [ref=f6e112]: Appointments
+        - generic [ref=f6e117]:
+          - generic [ref=f6e118]: normal
+          - generic [ref=f6e119]: Triage Priority
+        - generic [ref=f6e125]:
+          - generic [ref=f6e126]: Active
+          - generic [ref=f6e127]: Profile Status
+      - generic [ref=f6e128]:
+        - generic [ref=f6e129]:
+          - generic [ref=f6e130]:
+            - generic [ref=f6e131]: Latest Triage
+            - generic [ref=f6e132]: NORMAL
+          - generic [ref=f6e134]:
+            - generic [ref=f6e138]: No triage data yet
+            - generic [ref=f6e139]: Run a triage to get your health assessment.
+            - button "Start Triage AI" [ref=f6e140] [cursor=pointer]
+        - generic [ref=f6e141]:
+          - generic [ref=f6e142]:
+            - generic [ref=f6e143]: Appointments
+            - generic [ref=f6e144]: 0 total
+          - generic [ref=f6e146]:
+            - generic [ref=f6e150]: No appointments yet
+            - generic [ref=f6e151]: Book your first appointment with a specialist.
+            - button "Book Appointment" [ref=f6e152] [cursor=pointer]
+      - generic [ref=f6e153]:
+        - generic [ref=f6e158] [cursor=pointer]:
+          - generic [ref=f6e159]: Emergency SOS
+          - generic [ref=f6e160]: Describe symptoms for immediate AI triage
+        - generic [ref=f6e165] [cursor=pointer]:
+          - generic [ref=f6e166]: AI Health Chat
+          - generic [ref=f6e167]: Ask health questions, get instant guidance
+        - generic [ref=f6e175] [cursor=pointer]:
+          - generic [ref=f6e176]: Find Doctors
+          - generic [ref=f6e177]: Browse verified specialists near you

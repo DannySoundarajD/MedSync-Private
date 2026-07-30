@@ -9,9 +9,9 @@ class SlotBookingScreen extends StatefulWidget {
   final String? hospitalId;
   final String? hospitalName;
   final DateTime? initialDate;
-  
+
   const SlotBookingScreen({
-    super.key, 
+    super.key,
     required this.doctor,
     this.hospitalId,
     this.hospitalName,
@@ -44,13 +44,22 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select Slot', style: TextStyle(color: AppTheme.lavLightText, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Select Slot',
+          style: TextStyle(
+            color: AppTheme.lavLightText,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppTheme.lavLightText),
       ),
       backgroundColor: AppTheme.lavLightBg,
-      body: Padding(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,16 +68,40 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
               children: [
                 CircleAvatar(
                   radius: 30,
-                  backgroundColor: AppTheme.lavLightPrimary.withOpacity(0.1),
-                  child: Text(widget.doctor['name'][0], style: const TextStyle(fontSize: 24, color: AppTheme.lavLightPrimary, fontWeight: FontWeight.bold)),
+                  backgroundColor: AppTheme.lavLightPrimary.withValues(
+                    alpha: 0.1,
+                  ),
+                  child: Text(
+                    widget.doctor['name'][0],
+                    style: const TextStyle(
+                      fontSize: 24,
+                      color: AppTheme.lavLightPrimary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.doctor['name'].toString().startsWith('Dr.') ? widget.doctor['name'] : 'Dr. ${widget.doctor['name']}', 
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.lavLightText)),
-                    Text(widget.doctor['specialization'], style: TextStyle(color: AppTheme.lavLightTextSecondary.withOpacity(0.7))),
+                    Text(
+                      widget.doctor['name'].toString().startsWith('Dr.')
+                          ? widget.doctor['name']
+                          : 'Dr. ${widget.doctor['name']}',
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.lavLightText,
+                      ),
+                    ),
+                    Text(
+                      widget.doctor['specialization'],
+                      style: TextStyle(
+                        color: AppTheme.lavLightTextSecondary.withValues(
+                          alpha: 0.7,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -76,7 +109,11 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
             const SizedBox(height: 40),
             const Text(
               'Available Slots',
-              style: TextStyle(color: AppTheme.lavLightText, fontWeight: FontWeight.bold, fontSize: 18),
+              style: TextStyle(
+                color: AppTheme.lavLightText,
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
             ),
             const SizedBox(height: 12),
             _buildSlotFilters(),
@@ -91,44 +128,55 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return const Center(child: CircularProgressIndicator());
                   }
-                  
+
                   var slots = snapshot.data ?? [];
-                  
+
                   // Apply Filters
                   if (_dateFilter != null) {
                     slots = slots.where((s) {
                       final dt = DateTime.parse(s['dateTime']);
-                      return dt.year == _dateFilter!.year && dt.month == _dateFilter!.month && dt.day == _dateFilter!.day;
+                      return dt.year == _dateFilter!.year &&
+                          dt.month == _dateFilter!.month &&
+                          dt.day == _dateFilter!.day;
                     }).toList();
                   }
 
                   if (_timeFilter != null) {
                     slots = slots.where((s) {
-                      final dt = DateTime.parse(s['startTime'] ?? s['dateTime']);
+                      final dt = DateTime.parse(
+                        s['startTime'] ?? s['dateTime'],
+                      );
                       return dt.hour >= _timeFilter!.hour;
                     }).toList();
                   }
-                  
+
                   if (slots.isEmpty) {
                     return Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.event_busy, size: 48, color: AppTheme.lavLightMid.withOpacity(0.3)),
+                          Icon(
+                            Icons.event_busy,
+                            size: 48,
+                            color: AppTheme.lavLightMid.withValues(alpha: 0.3),
+                          ),
                           const SizedBox(height: 16),
                           const Text(
-                              'No matching slots found.',
-                              style: TextStyle(color: AppTheme.lavLightTextTertiary, fontSize: 16),
+                            'No matching slots found.',
+                            style: TextStyle(
+                              color: AppTheme.lavLightTextTertiary,
+                              fontSize: 16,
                             ),
+                          ),
                         ],
                       ),
                     );
                   }
 
                   return GridView.builder(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 2.5,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 2,
+                      childAspectRatio: 2.8,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
@@ -141,17 +189,42 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                         onTap: () => setState(() {
                           _selectedSlot = slot;
                           _selectedSlotId = slotData['id'];
-                          _selectedHospitalId = slotData['hospitalId'] ?? widget.hospitalId ?? ((widget.doctor['affiliatedHospitals'] as List?)?.isNotEmpty == true ? (widget.doctor['affiliatedHospitals'] as List).first : 'unknown_hosp');
-                          _selectedHospitalName = slotData['hospitalName'] ?? widget.hospitalName ?? 'Associated Hospital';
+                          _selectedHospitalId =
+                              slotData['hospitalId'] ??
+                              widget.hospitalId ??
+                              ((widget.doctor['affiliatedHospitals'] as List?)
+                                          ?.isNotEmpty ==
+                                      true
+                                  ? (widget.doctor['affiliatedHospitals']
+                                            as List)
+                                        .first
+                                  : 'unknown_hosp');
+                          _selectedHospitalName =
+                              slotData['hospitalName'] ??
+                              widget.hospitalName ??
+                              'Associated Hospital';
                         }),
                         child: Container(
                           decoration: BoxDecoration(
-                            color: isSelected ? AppTheme.lavLightPrimary : Colors.white,
+                            color: isSelected
+                                ? AppTheme.lavLightPrimary
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(15),
-                            border: Border.all(color: isSelected ? AppTheme.lavLightPrimary : AppTheme.lavLightBorder),
-                            boxShadow: isSelected ? [
-                              BoxShadow(color: AppTheme.lavLightPrimary.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))
-                            ] : null,
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppTheme.lavLightPrimary
+                                  : AppTheme.lavLightBorder,
+                            ),
+                            boxShadow: isSelected
+                                ? [
+                                    BoxShadow(
+                                      color: AppTheme.lavLightPrimary
+                                          .withValues(alpha: 0.3),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
                           ),
                           alignment: Alignment.center,
                           child: Column(
@@ -160,16 +233,22 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                               Text(
                                 '${DateFormat('hh:mm a').format(DateTime.parse(slotData['startTime'] ?? slotData['dateTime']))} - ${DateFormat('hh:mm a').format(DateTime.parse(slotData['endTime'] ?? slotData['dateTime']))}',
                                 style: TextStyle(
-                                  color: isSelected ? Colors.white : AppTheme.lavLightText,
-                                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                  fontSize: 12,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AppTheme.lavLightText,
+                                  fontWeight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.w500,
+                                  fontSize: 13,
                                 ),
                               ),
                               Text(
                                 '${(slotData['totalCapacity'] ?? 0) - (slotData['bookedCount'] ?? 0)} Seats Left',
                                 style: TextStyle(
-                                  color: isSelected ? Colors.white.withOpacity(0.9) : AppTheme.lavLightPrimary,
-                                  fontSize: 10,
+                                  color: isSelected
+                                      ? Colors.white.withValues(alpha: 0.9)
+                                      : AppTheme.lavLightPrimary,
+                                  fontSize: 12,
                                 ),
                               ),
                             ],
@@ -188,30 +267,44 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
               child: ElevatedButton(
                 onPressed: _selectedSlot == null || health.isLoading
                     ? null
-                   : () async {
+                    : () async {
                         final nav = Navigator.of(context);
                         final messenger = ScaffoldMessenger.of(context);
                         try {
                           await health.bookAppointment(
                             slotId: _selectedSlotId!,
-                            doctorId: widget.doctor['uid'] ?? widget.doctor['id'],
+                            doctorId:
+                                widget.doctor['uid'] ?? widget.doctor['id'],
                             doctorName: widget.doctor['name'],
-                            hospitalId: _selectedHospitalId ?? widget.hospitalId ?? 'unknown_hosp',
-                            hospitalName: _selectedHospitalName ?? widget.hospitalName ?? 'Associated Hospital',
+                            hospitalId:
+                                _selectedHospitalId ??
+                                widget.hospitalId ??
+                                'unknown_hosp',
+                            hospitalName:
+                                _selectedHospitalName ??
+                                widget.hospitalName ??
+                                'Associated Hospital',
                             slot: _selectedSlot!,
                             force: true,
                           );
                           if (mounted) {
                             nav.popUntil((route) => route.isFirst);
                             messenger.showSnackBar(
-                              const SnackBar(content: Text('Appointment Booked Successfully!'), backgroundColor: Colors.green),
+                              const SnackBar(
+                                content: Text(
+                                  'Appointment Booked Successfully!',
+                                ),
+                                backgroundColor: Colors.green,
+                              ),
                             );
                           }
                         } catch (e) {
                           if (mounted) {
                             messenger.showSnackBar(
                               SnackBar(
-                                content: Text('Error: ${e.toString().replaceAll('Exception: ', '')}'),
+                                content: Text(
+                                  'Error: ${e.toString().replaceAll('Exception: ', '')}',
+                                ),
                                 backgroundColor: Colors.redAccent,
                               ),
                             );
@@ -220,17 +313,27 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                       },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.lavLightPrimary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   elevation: 5,
                 ),
                 child: health.isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text('CONFIRM BOOKING', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : const Text(
+                        'CONFIRM BOOKING',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ),
           ],
         ),
       ),
+        ),
+        ),
     );
   }
 
@@ -240,7 +343,9 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
       child: Row(
         children: [
           _buildFilterChip(
-            label: _dateFilter == null ? 'Filter Date' : DateFormat('MMM d').format(_dateFilter!),
+            label: _dateFilter == null
+                ? 'Filter Date'
+                : DateFormat('MMM d').format(_dateFilter!),
             icon: Icons.calendar_today_rounded,
             isActive: _dateFilter != null,
             onTap: () async {
@@ -255,7 +360,9 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
           ),
           const SizedBox(width: 8),
           _buildFilterChip(
-            label: _timeFilter == null ? 'Morning/Afternoon' : 'After ${_timeFilter!.format(context)}',
+            label: _timeFilter == null
+                ? 'Morning/Afternoon'
+                : 'After ${_timeFilter!.format(context)}',
             icon: Icons.access_time_rounded,
             isActive: _timeFilter != null,
             onTap: () async {
@@ -273,7 +380,10 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                 _dateFilter = null;
                 _timeFilter = null;
               }),
-              child: const Text('Reset', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+              child: const Text(
+                'Reset',
+                style: TextStyle(color: Colors.redAccent, fontSize: 12),
+              ),
             ),
           ],
         ],
@@ -281,7 +391,12 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
     );
   }
 
-  Widget _buildFilterChip({required String label, required IconData icon, required bool isActive, required VoidCallback onTap}) {
+  Widget _buildFilterChip({
+    required String label,
+    required IconData icon,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -290,18 +405,32 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
         decoration: BoxDecoration(
           color: isActive ? AppTheme.lavLightPrimary : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isActive ? AppTheme.lavLightPrimary : AppTheme.lavLightBorder),
+          border: Border.all(
+            color: isActive
+                ? AppTheme.lavLightPrimary
+                : AppTheme.lavLightBorder,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: isActive ? Colors.white : AppTheme.lavLightPrimary),
+            Icon(
+              icon,
+              size: 14,
+              color: isActive ? Colors.white : AppTheme.lavLightPrimary,
+            ),
             const SizedBox(width: 6),
-            Text(label, style: TextStyle(color: isActive ? Colors.white : AppTheme.lavLightText, fontSize: 12, fontWeight: FontWeight.bold)),
+            Text(
+              label,
+              style: TextStyle(
+                color: isActive ? Colors.white : AppTheme.lavLightText,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 }
-

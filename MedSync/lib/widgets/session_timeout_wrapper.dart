@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart' as local_auth;
 import '../core/app_navigator_key.dart';
-import '../screens/login_screen.dart';
 
 /// HIPAA §164.312(a)(2)(iii) — Automatic Logoff
 /// Wraps the entire app (placed in MaterialApp.builder) and logs out
@@ -35,8 +34,10 @@ class _SessionTimeoutWrapperState extends State<SessionTimeoutWrapper>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Fires every time auth state changes (login / logout).
-    final user =
-        Provider.of<local_auth.AuthProvider>(context, listen: true).currentUser;
+    final user = Provider.of<local_auth.AuthProvider>(
+      context,
+      listen: true,
+    ).currentUser;
     if (user != null) {
       _startTimers();
     } else {
@@ -55,9 +56,10 @@ class _SessionTimeoutWrapperState extends State<SessionTimeoutWrapper>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      final user =
-          Provider.of<local_auth.AuthProvider>(context, listen: false)
-              .currentUser;
+      final user = Provider.of<local_auth.AuthProvider>(
+        context,
+        listen: false,
+      ).currentUser;
       if (user != null) _startTimers();
     }
   }
@@ -75,16 +77,19 @@ class _SessionTimeoutWrapperState extends State<SessionTimeoutWrapper>
   void _startTimers() {
     _cancelTimers();
 
-    final user =
-        Provider.of<local_auth.AuthProvider>(context, listen: false).currentUser;
+    final user = Provider.of<local_auth.AuthProvider>(
+      context,
+      listen: false,
+    ).currentUser;
     if (user == null) return; // Safety guard
 
-    final isClinical = user.role != null &&
-        (user.role!.name == 'hospital' || user.role!.name == 'doctor');
+    final isClinical =
+        (user.role.name == 'hospital' || user.role.name == 'doctor');
 
     // 2 min for clinical (testing), 60 min for others.
-    final timeout =
-        isClinical ? const Duration(minutes: 10) : const Duration(minutes: 60);
+    final timeout = isClinical
+        ? const Duration(minutes: 10)
+        : const Duration(minutes: 60);
 
     // Warn at the 1-minute-remaining mark.
     final warningDelay = timeout - const Duration(minutes: 1);
@@ -101,9 +106,10 @@ class _SessionTimeoutWrapperState extends State<SessionTimeoutWrapper>
     final navContext = appNavigatorKey.currentContext;
     if (navContext == null) return;
 
-    final user =
-        Provider.of<local_auth.AuthProvider>(navContext, listen: false)
-            .currentUser;
+    final user = Provider.of<local_auth.AuthProvider>(
+      navContext,
+      listen: false,
+    ).currentUser;
     if (user == null) return;
     if (_warningDialogOpen) return;
 
@@ -149,8 +155,10 @@ class _SessionTimeoutWrapperState extends State<SessionTimeoutWrapper>
     final navContext = appNavigatorKey.currentContext;
     if (navContext == null) return;
 
-    final authProvider =
-        Provider.of<local_auth.AuthProvider>(navContext, listen: false);
+    final authProvider = Provider.of<local_auth.AuthProvider>(
+      navContext,
+      listen: false,
+    );
     if (authProvider.currentUser == null) return; // Already logged out
 
     // 1. Cancel timers immediately so no further triggers happen
@@ -170,12 +178,14 @@ class _SessionTimeoutWrapperState extends State<SessionTimeoutWrapper>
 
     // 5. Show snackbar on the root route
     final scaffoldCtx = appNavigatorKey.currentContext;
-    if (scaffoldCtx != null) {
+    if (scaffoldCtx != null && scaffoldCtx.mounted) {
       ScaffoldMessenger.of(scaffoldCtx).showSnackBar(
         SnackBar(
           backgroundColor: const Color(0xFF00695C),
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
           content: const Row(
             children: [
               Icon(Icons.lock_rounded, color: Colors.white, size: 16),
@@ -200,15 +210,17 @@ class _SessionTimeoutWrapperState extends State<SessionTimeoutWrapper>
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (_) {
-        final user =
-            Provider.of<local_auth.AuthProvider>(context, listen: false)
-                .currentUser;
+        final user = Provider.of<local_auth.AuthProvider>(
+          context,
+          listen: false,
+        ).currentUser;
         if (user != null) _startTimers();
       },
       onPointerMove: (_) {
-        final user =
-            Provider.of<local_auth.AuthProvider>(context, listen: false)
-                .currentUser;
+        final user = Provider.of<local_auth.AuthProvider>(
+          context,
+          listen: false,
+        ).currentUser;
         if (user != null) _startTimers();
       },
       child: widget.child,
@@ -244,13 +256,18 @@ class _SessionWarningOverlayState extends State<_SessionWarningOverlay>
   void initState() {
     super.initState();
     _ctrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 380));
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    );
     _scale = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutBack);
     _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeIn);
     _ctrl.forward();
 
     _countdown = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) { t.cancel(); return; }
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
       setState(() => _secondsLeft--);
       if (_secondsLeft <= 0) t.cancel();
     });
@@ -266,8 +283,9 @@ class _SessionWarningOverlayState extends State<_SessionWarningOverlay>
   @override
   Widget build(BuildContext context) {
     final progress = (_secondsLeft / 60.0).clamp(0.0, 1.0);
-    final urgentColor =
-        _secondsLeft <= 15 ? Colors.redAccent : const Color(0xFFFFA726);
+    final urgentColor = _secondsLeft <= 15
+        ? Colors.redAccent
+        : const Color(0xFFFFA726);
 
     return PopScope(
       canPop: false,
@@ -281,10 +299,13 @@ class _SessionWarningOverlayState extends State<_SessionWarningOverlay>
               decoration: BoxDecoration(
                 color: const Color(0xFF1A1F2E),
                 borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: urgentColor.withOpacity(0.55), width: 1.5),
+                border: Border.all(
+                  color: urgentColor.withValues(alpha: 0.55),
+                  width: 1.5,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: urgentColor.withOpacity(0.22),
+                    color: urgentColor.withValues(alpha: 0.22),
                     blurRadius: 36,
                     spreadRadius: 6,
                   ),
@@ -307,8 +328,9 @@ class _SessionWarningOverlayState extends State<_SessionWarningOverlay>
                             value: progress,
                             strokeWidth: 5,
                             backgroundColor: Colors.white12,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(urgentColor),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              urgentColor,
+                            ),
                           ),
                         ),
                         Icon(Icons.timer_rounded, color: urgentColor, size: 34),
@@ -333,10 +355,14 @@ class _SessionWarningOverlayState extends State<_SessionWarningOverlay>
                       textAlign: TextAlign.center,
                       text: TextSpan(
                         style: const TextStyle(
-                            fontSize: 13, color: Colors.white60, height: 1.55),
+                          fontSize: 13,
+                          color: Colors.white60,
+                          height: 1.55,
+                        ),
                         children: [
                           const TextSpan(
-                              text: 'You will be automatically signed out in '),
+                            text: 'You will be automatically signed out in ',
+                          ),
                           TextSpan(
                             text:
                                 '$_secondsLeft second${_secondsLeft == 1 ? '' : 's'}',
@@ -372,7 +398,8 @@ class _SessionWarningOverlayState extends State<_SessionWarningOverlay>
                               foregroundColor: Colors.white54,
                               side: const BorderSide(color: Colors.white24),
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(11)),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 13),
                             ),
                             child: const Text('Sign Out'),
@@ -387,7 +414,8 @@ class _SessionWarningOverlayState extends State<_SessionWarningOverlay>
                               backgroundColor: urgentColor,
                               foregroundColor: Colors.black87,
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(11)),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
                               padding: const EdgeInsets.symmetric(vertical: 13),
                               elevation: 0,
                             ),

@@ -14,9 +14,12 @@ import 'core/app_navigator_key.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: ".env");
+  try {
+    await dotenv.load(fileName: ".env");
+  } catch (e) {
+    debugPrint('Failed to load .env file: $e');
+  }
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  
 
   runApp(
     MultiProvider(
@@ -37,7 +40,7 @@ class MedSyncApp extends StatelessWidget {
     return MaterialApp(
       title: 'MedSync',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
+      theme: AppTheme.lightTheme,
       navigatorKey: appNavigatorKey,
       builder: (context, child) {
         // Wraps the ENTIRE navigation stack globally
@@ -52,11 +55,20 @@ class MedSyncApp extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Image.asset('assets/logo.png', height: 80, fit: BoxFit.contain),
+                    Image.asset(
+                      'assets/logo.png',
+                      height: 80,
+                      fit: BoxFit.contain,
+                    ),
                     const SizedBox(height: 24),
                     const Text(
                       'MedSync',
-                      style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -1),
+                      style: TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: -1,
+                      ),
                     ),
                     const Text(
                       'Smart Healthcare Digital Ecosystem',

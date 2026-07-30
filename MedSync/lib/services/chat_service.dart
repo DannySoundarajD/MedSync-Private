@@ -40,7 +40,7 @@ class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // Chat room ID is always a sorted combination of both user UIDs 
+  // Chat room ID is always a sorted combination of both user UIDs
   String _getRoomId(String uid1, String uid2) {
     final sorted = [uid1, uid2]..sort();
     return '${sorted[0]}_${sorted[1]}';
@@ -54,7 +54,11 @@ class ChatService {
         .collection('messages')
         .orderBy('timestamp', descending: false)
         .snapshots()
-        .map((snap) => snap.docs.map((d) => ChatMessage.fromMap(d.id, d.data())).toList());
+        .map(
+          (snap) => snap.docs
+              .map((d) => ChatMessage.fromMap(d.id, d.data()))
+              .toList(),
+        );
   }
 
   Future<void> sendMessage({
@@ -70,7 +74,11 @@ class ChatService {
       text: text,
       timestamp: DateTime.now(),
     );
-    await _firestore.collection('chats').doc(roomId).collection('messages').add(message.toMap());
+    await _firestore
+        .collection('chats')
+        .doc(roomId)
+        .collection('messages')
+        .add(message.toMap());
 
     // Update chat room metadata
     await _firestore.collection('chats').doc(roomId).set({
@@ -86,11 +94,13 @@ class ChatService {
         .collection('users')
         .where('role', isEqualTo: 'doctor')
         .snapshots()
-        .map((snap) => snap.docs.map((d) {
-              final data = d.data();
-              data['uid'] = d.id;
-              return data;
-            }).toList());
+        .map(
+          (snap) => snap.docs.map((d) {
+            final data = d.data();
+            data['uid'] = d.id;
+            return data;
+          }).toList(),
+        );
   }
 
   // Fetch all chats the current user is part of
@@ -113,7 +123,11 @@ class ChatService {
         .collection('ai_chats')
         .orderBy('timestamp', descending: false)
         .snapshots()
-        .map((snap) => snap.docs.map((d) => ChatMessage.fromMap(d.id, d.data())).toList());
+        .map(
+          (snap) => snap.docs
+              .map((d) => ChatMessage.fromMap(d.id, d.data()))
+              .toList(),
+        );
   }
 
   // Save an AI chat message
@@ -142,10 +156,12 @@ class ChatService {
         .collection('users')
         .where('role', isEqualTo: 'hospital')
         .snapshots()
-        .map((snap) => snap.docs.map((d) {
-              final data = d.data();
-              data['uid'] = d.id;
-              return data;
-            }).toList());
+        .map(
+          (snap) => snap.docs.map((d) {
+            final data = d.data();
+            data['uid'] = d.id;
+            return data;
+          }).toList(),
+        );
   }
 }

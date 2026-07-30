@@ -1,0 +1,31 @@
+- generic [ref=f1e3]:
+  - complementary [ref=f1e4]:
+    - generic [ref=f1e5]: MedSync
+    - generic [ref=f1e6]:
+      - heading "Healthcare that works for you" [level=1] [ref=f1e7]
+      - paragraph [ref=f1e8]: One secure platform for patients, doctors, and hospitals — appointments, records, and AI-powered triage in one place.
+      - generic [ref=f1e9]:
+        - generic [ref=f1e14]:
+          - heading "Patient-First Care" [level=4] [ref=f1e15]
+          - paragraph [ref=f1e16]: Access records, book appointments, connect with providers.
+        - generic [ref=f1e21]:
+          - heading "HIPAA-Compliant Security" [level=4] [ref=f1e22]
+          - paragraph [ref=f1e23]: Bank-level encryption and audit logging built in.
+        - generic [ref=f1e31]:
+          - heading "Connected Care Team" [level=4] [ref=f1e32]
+          - paragraph [ref=f1e33]: Doctors, specialists, and hospitals on one network.
+    - paragraph [ref=f1e34]: © 2026 MedSync. All rights reserved.
+  - generic [ref=f1e36]:
+    - heading "Welcome back" [level=2] [ref=f1e37]
+    - paragraph [ref=f1e38]: Sign in to your account to continue
+    - generic [ref=f1e39]:
+      - generic [ref=f1e40]:
+        - generic [ref=f1e41]: Email address
+        - textbox "Email address" [ref=f1e42]:
+          - /placeholder: you@example.com
+      - generic [ref=f1e43]:
+        - generic [ref=f1e44]: Password
+        - textbox "Password" [ref=f1e45]:
+          - /placeholder: Enter your password
+      - button "Signing in…" [disabled] [ref=f1e46]
+    - paragraph [ref=f1e48]: Don't have an account? Create one now

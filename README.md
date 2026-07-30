@@ -2,6 +2,8 @@
 
 > **MedSync** is a full-stack, AI-powered healthcare platform that connects patients, doctors, and hospitals in real time. It features voice-based SOS triage, AI chat assistance, appointment booking, HIPAA compliance tracking, and more — all powered by Firebase, Groq AI, and a local LLM.
 
+![MedSync Architecture](medsync_architecture_diagram.png)
+
 ---
 
 ## 📁 Project Structure

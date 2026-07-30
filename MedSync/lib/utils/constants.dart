@@ -1,20 +1,11 @@
 class AppConstants {
-  // ── LM Studio Configuration ────────────────────────────────────────────
-  // Base URL for LM Studio API endpoint
-  static const String lmStudioBaseUrl = 'http://10.234.157.78:1234';
+  // Ollama Serve (Gemma4 cloud) endpoint
+  static const String ollamaBaseUrl = 'https://ollama-api.example.com/v1';
+  static const String ollamaChatEndpoint = 'https://ollama-api.example.com/api/chat';
+  static const String ollamaDefaultModel = 'gemma4:cloud';
 
-  // LM Studio API Endpoints
-  static const String lmStudioGetModels = '$lmStudioBaseUrl/api/v1/models'; // GET
-  static const String lmStudioChatCompletions = '$lmStudioBaseUrl/api/v1/chat'; // POST
-  static const String lmStudioLoadModel = '$lmStudioBaseUrl/api/v1/models/load'; // POST
-  static const String lmStudioDownloadModel = '$lmStudioBaseUrl/api/v1/models/download'; // POST
-  static const String lmStudioDownloadStatus = '$lmStudioBaseUrl/api/v1/models/download/status'; // GET :job_id
-  
-  // OpenAI-compatible chat completions endpoint (standard LM Studio format)
-  static const String lmStudioV1ChatCompletions = '$lmStudioBaseUrl/v1/chat/completions';
-  
   // Default model for AI chat
-  static const String defaultAiModel = 'google/gemma-3-4b';
+  static const String defaultAiModel = ollamaDefaultModel;
   // ────────────────────────────────────────────────────────────────────────
 
   static const List<String> specializations = [

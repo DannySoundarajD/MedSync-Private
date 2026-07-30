@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:intl/intl.dart'; // used in date formatting below
+// used in date formatting below
 import '../services/pdf_service.dart';
 import '../providers/auth_provider.dart';
 import '../services/audit_service.dart';
@@ -25,23 +25,24 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
   bool _isSubmitting = false;
 
   // ── Shared Clinical Palette ──────────────────────────────────────
-  static const Color _primaryBlue   = Color(0xFF1565C0);
-  static const Color _accentBlue    = Color(0xFF1976D2);
-  static const Color _deepSurface   = Color(0xFFF0F6FF);
-  static const Color _cardSurface   = Color(0xFFFFFFFF);
-  static const Color _textPrimary   = Color(0xFF0D2137);
-  static const Color _textMuted     = Color(0xFF3D5A73);
-  static const Color _successGreen  = Color(0xFF2E7D32);
-  static const Color _warningAmber  = Color(0xFFE65100);
-  static const Color _emergencyRed  = Color(0xFFC62828);
-  static const Color _dividerColor  = Color(0xFFBBD6F5);
+  static const Color _primaryBlue = Color(0xFF1565C0);
+  static const Color _accentBlue = Color(0xFF1976D2);
+  static const Color _deepSurface = Color(0xFFF0F6FF);
+  static const Color _cardSurface = Color(0xFFFFFFFF);
+  static const Color _textPrimary = Color(0xFF0D2137);
+  static const Color _textMuted = Color(0xFF3D5A73);
+  static const Color _successGreen = Color(0xFF2E7D32);
+  static const Color _warningAmber = Color(0xFFE65100);
+  static const Color _emergencyRed = Color(0xFFC62828);
+  static const Color _dividerColor = Color(0xFFBBD6F5);
 
   @override
   void initState() {
     super.initState();
     _opinionController = TextEditingController(
-        text: widget.appointmentData['doctor_opinion'] ?? '');
-    
+      text: widget.appointmentData['doctor_opinion'] ?? '',
+    );
+
     // HIPAA §164.312(b): Audit log when Doctor views patient PHI/appointment
     AuditService.log(
       action: 'viewed_record',
@@ -61,13 +62,13 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
           .collection('appointments')
           .doc(widget.appointmentId)
           .update({
-        'status': status,
-        'doctor_opinion': _opinionController.text.trim(),
-        'reviewedAt': FieldValue.serverTimestamp(),
-        // Assign the currently reviewing doctor if it was unassigned (e.g. SOS/Voice)
-        'doctorId': user?.uid ?? widget.appointmentData['doctorId'],
-        'doctorName': user?.name ?? widget.appointmentData['doctorName'],
-      });
+            'status': status,
+            'doctor_opinion': _opinionController.text.trim(),
+            'reviewedAt': FieldValue.serverTimestamp(),
+            // Assign the currently reviewing doctor if it was unassigned (e.g. SOS/Voice)
+            'doctorId': user?.uid ?? widget.appointmentData['doctorId'],
+            'doctorName': user?.name ?? widget.appointmentData['doctorName'],
+          });
 
       // HIPAA §164.312(b): Audit log when Doctor modifies PHI
       AuditService.log(
@@ -108,7 +109,11 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               colors: [Color(0xFF0D47A1), Color(0xFF1565C0), Color(0xFF1976D2)],
             ),
             boxShadow: [
-              BoxShadow(color: Color(0x441565C0), blurRadius: 12, offset: Offset(0, 4)),
+              BoxShadow(
+                color: Color(0x441565C0),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
             ],
           ),
           child: SafeArea(
@@ -117,16 +122,24 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
+                      color: Colors.white.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.manage_search_rounded, color: Colors.white, size: 20),
+                    child: const Icon(
+                      Icons.manage_search_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   const Expanded(
@@ -143,16 +156,22 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                   Container(
                     margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
+                      color: Colors.white.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white, size: 20),
+                      icon: const Icon(
+                        Icons.picture_as_pdf_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                       tooltip: 'View Prescription PDF',
                       onPressed: () {
                         final currentData = Map<String, dynamic>.from(appt);
                         currentData['doctor_opinion'] = _opinionController.text;
-                        PdfService.generatePrescriptionPdf(appointmentData: currentData);
+                        PdfService.generatePrescriptionPdf(
+                          appointmentData: currentData,
+                        );
                       },
                     ),
                   ),
@@ -169,15 +188,27 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
           children: [
             _buildPatientHeader(appt),
             const SizedBox(height: 24),
-            _buildSectionHeader('AI Analysis', Icons.auto_awesome_rounded, _accentBlue),
+            _buildSectionHeader(
+              'AI Analysis',
+              Icons.auto_awesome_rounded,
+              _accentBlue,
+            ),
             const SizedBox(height: 12),
             _buildAIAnalysisCard(appt),
             const SizedBox(height: 24),
-            _buildSectionHeader("Doctor's Opinion", Icons.edit_note_rounded, _warningAmber),
+            _buildSectionHeader(
+              "Doctor's Opinion",
+              Icons.edit_note_rounded,
+              _warningAmber,
+            ),
             const SizedBox(height: 12),
             _buildOpinionField(),
             const SizedBox(height: 28),
-            _buildSectionHeader('Actions', Icons.touch_app_rounded, _successGreen),
+            _buildSectionHeader(
+              'Actions',
+              Icons.touch_app_rounded,
+              _successGreen,
+            ),
             const SizedBox(height: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -204,11 +235,13 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                 Icons.phone_rounded,
                 _warningAmber,
                 () {
-                  final phone = appt['patientPhone'] ??
-                      appt['patientId']?.replaceAll('voice_', '') ?? '';
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Dialing $phone...')),
-                  );
+                  final phone =
+                      appt['patientPhone'] ??
+                      appt['patientId']?.replaceAll('voice_', '') ??
+                      '';
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text('Dialing $phone...')));
                 },
                 fullWidth: true,
               ),
@@ -233,10 +266,21 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
       decoration: BoxDecoration(
         color: _cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _accentBlue.withOpacity(0.25), width: 1.5),
+        border: Border.all(
+          color: _accentBlue.withValues(alpha: 0.25),
+          width: 1.5,
+        ),
         boxShadow: [
-          BoxShadow(color: _accentBlue.withOpacity(0.08), blurRadius: 12, offset: const Offset(0, 4)),
-          BoxShadow(color: _dividerColor.withOpacity(0.5), blurRadius: 4, offset: const Offset(0, 1)),
+          BoxShadow(
+            color: _accentBlue.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: _dividerColor.withValues(alpha: 0.5),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
         ],
       ),
       child: Column(
@@ -248,13 +292,17 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: _primaryBlue.withOpacity(0.12),
+                  color: _primaryBlue.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   appt['patientName']?[0] ?? 'P',
-                  style: const TextStyle(color: _primaryBlue, fontSize: 20, fontWeight: FontWeight.w800),
+                  style: const TextStyle(
+                    color: _primaryBlue,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -266,7 +314,11 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                       children: [
                         Text(
                           appt['patientName'] ?? 'Unknown',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _textPrimary),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: _textPrimary,
+                          ),
                         ),
                         const SizedBox(width: 8),
                         _buildPriorityBadge(appt['priority']),
@@ -275,26 +327,42 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Age: ${appt['patientAge'] ?? '--'}  •  History: ${appt['patientHistory'] ?? '--'}',
-                      style: const TextStyle(color: _textMuted, fontSize: 12, fontWeight: FontWeight.w500),
+                      style: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
               ),
-              if (appt['type'] == 'voice_call') ...[                
+              if (appt['type'] == 'voice_call') ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
-                    color: _warningAmber.withOpacity(0.1),
+                    color: _warningAmber.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: _warningAmber.withOpacity(0.3)),
+                    border: Border.all(
+                      color: _warningAmber.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.phone_rounded, color: _warningAmber, size: 11),
                       const SizedBox(width: 4),
-                      Text('VOICE', style: TextStyle(color: _warningAmber, fontSize: 10, fontWeight: FontWeight.w700)),
+                      Text(
+                        'VOICE',
+                        style: TextStyle(
+                          color: _warningAmber,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -309,107 +377,142 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               const SizedBox(width: 8),
               const Text(
                 'Reported Symptoms:',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _textPrimary),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: _textPrimary,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
           Text(
             appt['patientSymptoms'] ?? 'None',
-            style: const TextStyle(color: _textMuted, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
+            style: const TextStyle(
+              color: _textMuted,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              height: 1.4,
+            ),
           ),
           // Display English translation if available and different from original
-          if (appt['patientSymptomsEn'] != null && 
+          if (appt['patientSymptomsEn'] != null &&
               (appt['patientSymptomsEn'] as String).isNotEmpty &&
-              appt['patientSymptomsEn'] != appt['patientSymptoms'])
-            ...[
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.translate_rounded, color: _accentBlue, size: 14),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'English Translation:',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _textPrimary),
+              appt['patientSymptomsEn'] != appt['patientSymptoms']) ...[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.translate_rounded, color: _accentBlue, size: 14),
+                const SizedBox(width: 8),
+                const Text(
+                  'English Translation:',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: _textPrimary,
                   ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _accentBlue.withOpacity(0.06),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _accentBlue.withOpacity(0.15)),
                 ),
-                child: Text(
-                  appt['patientSymptomsEn'] ?? '',
-                  style: const TextStyle(color: _textMuted, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _accentBlue.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _accentBlue.withValues(alpha: 0.15)),
+              ),
+              child: Text(
+                appt['patientSymptomsEn'] ?? '',
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  height: 1.4,
                 ),
               ),
-            ],
+            ),
+          ],
           // Display voice transcript if available (for voice calls)
-          if (appt['voiceTranscript'] != null && 
-              (appt['voiceTranscript'] as String).isNotEmpty)
-            ...[
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.mic_rounded, color: _warningAmber, size: 14),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Voice Transcript (Original):',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _textPrimary),
+          if (appt['voiceTranscript'] != null &&
+              (appt['voiceTranscript'] as String).isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.mic_rounded, color: _warningAmber, size: 14),
+                const SizedBox(width: 8),
+                const Text(
+                  'Voice Transcript (Original):',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: _textPrimary,
                   ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _warningAmber.withOpacity(0.06),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _warningAmber.withOpacity(0.15)),
                 ),
-                child: Text(
-                  appt['voiceTranscript'] ?? '',
-                  style: const TextStyle(color: _textMuted, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _warningAmber.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: _warningAmber.withValues(alpha: 0.15),
                 ),
               ),
-            ],
+              child: Text(
+                appt['voiceTranscript'] ?? '',
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
           // Display English voice transcript if available
-          if (appt['voiceTranscriptEn'] != null && 
+          if (appt['voiceTranscriptEn'] != null &&
               (appt['voiceTranscriptEn'] as String).isNotEmpty &&
-              appt['voiceTranscriptEn'] != appt['voiceTranscript'])
-            ...[
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.translate_rounded, color: _accentBlue, size: 14),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Voice Transcript (English):',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: _textPrimary),
+              appt['voiceTranscriptEn'] != appt['voiceTranscript']) ...[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.translate_rounded, color: _accentBlue, size: 14),
+                const SizedBox(width: 8),
+                const Text(
+                  'Voice Transcript (English):',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: _textPrimary,
                   ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _accentBlue.withOpacity(0.06),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _accentBlue.withOpacity(0.15)),
                 ),
-                child: Text(
-                  appt['voiceTranscriptEn'] ?? '',
-                  style: const TextStyle(color: _textMuted, fontSize: 13, fontWeight: FontWeight.w500, height: 1.4),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _accentBlue.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _accentBlue.withValues(alpha: 0.15)),
+              ),
+              child: Text(
+                appt['voiceTranscriptEn'] ?? '',
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  height: 1.4,
                 ),
               ),
-            ],
+            ),
+          ],
         ],
       ),
     );
@@ -419,14 +522,18 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
     return Row(
       children: [
         Container(
-          width: 4, height: 26,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+          width: 4,
+          height: 26,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
         ),
         const SizedBox(width: 10),
         Container(
           padding: const EdgeInsets.all(7),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.12),
+            color: color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(9),
           ),
           child: Icon(icon, color: color, size: 16),
@@ -434,7 +541,12 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _textPrimary, letterSpacing: 0.2),
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: _textPrimary,
+            letterSpacing: 0.2,
+          ),
         ),
       ],
     );
@@ -447,34 +559,61 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
       decoration: BoxDecoration(
         color: _cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _accentBlue.withOpacity(0.2), width: 1.5),
+        border: Border.all(
+          color: _accentBlue.withValues(alpha: 0.2),
+          width: 1.5,
+        ),
         boxShadow: [
-          BoxShadow(color: _accentBlue.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: _accentBlue.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildAILine(
-            appt['type'] == 'voice_call' ? Icons.record_voice_over_rounded : Icons.tips_and_updates_rounded,
-            appt['type'] == 'voice_call' ? 'Call Transcript:' : 'Suggested Remedy:',
+            appt['type'] == 'voice_call'
+                ? Icons.record_voice_over_rounded
+                : Icons.tips_and_updates_rounded,
+            appt['type'] == 'voice_call'
+                ? 'Call Transcript:'
+                : 'Suggested Remedy:',
             appt['ai_remedy'],
             _accentBlue,
           ),
           Divider(height: 24, color: _dividerColor),
           _buildAILine(
-            appt['type'] == 'voice_call' ? Icons.description_outlined : Icons.medication_rounded,
-            appt['type'] == 'voice_call' ? 'Patient Summary:' : 'Suggested Medicine:',
+            appt['type'] == 'voice_call'
+                ? Icons.description_outlined
+                : Icons.medication_rounded,
+            appt['type'] == 'voice_call'
+                ? 'Patient Summary:'
+                : 'Suggested Medicine:',
             appt['ai_medicine'],
             _successGreen,
           ),
-          if (appt['voiceTranscript'] != null && appt['voiceTranscript'].toString().isNotEmpty) ...[
+          if (appt['voiceTranscript'] != null &&
+              appt['voiceTranscript'].toString().isNotEmpty) ...[
             Divider(height: 24, color: _dividerColor),
-            _buildAILine(Icons.format_quote_rounded, 'Raw Voice Transcript:', appt['voiceTranscript'], _warningAmber),
+            _buildAILine(
+              Icons.format_quote_rounded,
+              'Raw Voice Transcript:',
+              appt['voiceTranscript'],
+              _warningAmber,
+            ),
           ],
-          if (appt['triage_report'] != null && appt['triage_report'].toString().isNotEmpty) ...[
+          if (appt['triage_report'] != null &&
+              appt['triage_report'].toString().isNotEmpty) ...[
             Divider(height: 24, color: _dividerColor),
-            _buildAILine(Icons.assignment_rounded, 'Detailed Triage Report:', appt['triage_report'], _textMuted),
+            _buildAILine(
+              Icons.assignment_rounded,
+              'Detailed Triage Report:',
+              appt['triage_report'],
+              _textMuted,
+            ),
           ],
         ],
       ),
@@ -483,25 +622,42 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
 
   Widget _buildAILine(IconData icon, String label, dynamic value, Color color) {
     String displayValue = 'N/A';
-    if (value is String) displayValue = value;
-    else if (value is List) displayValue = value.join(', ');
+    if (value is String) {
+      displayValue = value;
+    } else if (value is List) {
+      displayValue = value.join(', ');
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(children: [
-          Icon(icon, size: 15, color: color),
-          const SizedBox(width: 7),
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
-              overflow: TextOverflow.ellipsis,
+        Row(
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
         const SizedBox(height: 6),
-        Text(displayValue, style: const TextStyle(color: _textPrimary, height: 1.5, fontSize: 13, fontWeight: FontWeight.w500)),
+        Text(
+          displayValue,
+          style: const TextStyle(
+            color: _textPrimary,
+            height: 1.5,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     );
   }
@@ -513,13 +669,21 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _dividerColor, width: 1.5),
         boxShadow: [
-          BoxShadow(color: _dividerColor.withOpacity(0.5), blurRadius: 8, offset: const Offset(0, 2)),
+          BoxShadow(
+            color: _dividerColor.withValues(alpha: 0.5),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: TextField(
         controller: _opinionController,
         maxLines: 5,
-        style: const TextStyle(color: _textPrimary, fontSize: 14, fontWeight: FontWeight.w500),
+        style: const TextStyle(
+          color: _textPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
         decoration: InputDecoration(
           hintText: 'Enter your medical advice or changes to AI suggestion...',
           hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
@@ -529,7 +693,10 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
             padding: EdgeInsets.only(left: 14, right: 10, top: 14),
             child: Icon(Icons.edit_note_rounded, color: _accentBlue, size: 22),
           ),
-          prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 0,
+            minHeight: 0,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide.none,
@@ -548,7 +715,13 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
     );
   }
 
-  Widget _buildActionButton(String label, IconData icon, Color color, VoidCallback onPressed, {bool fullWidth = false}) {
+  Widget _buildActionButton(
+    String label,
+    IconData icon,
+    Color color,
+    VoidCallback onPressed, {
+    bool fullWidth = false,
+  }) {
     return SizedBox(
       width: fullWidth ? double.infinity : null,
       height: 52,
@@ -558,12 +731,21 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
           backgroundColor: color,
           foregroundColor: Colors.white,
           elevation: 2,
-          shadowColor: color.withOpacity(0.3),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shadowColor: color.withValues(alpha: 0.3),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 12),
         ),
         child: _isSubmitting
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              )
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
@@ -573,7 +755,10 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                   Flexible(
                     child: Text(
                       label,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -583,7 +768,12 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
     );
   }
 
-  Widget _buildOutlineButton(String label, IconData icon, Color color, VoidCallback onPressed) {
+  Widget _buildOutlineButton(
+    String label,
+    IconData icon,
+    Color color,
+    VoidCallback onPressed,
+  ) {
     return SizedBox(
       width: double.infinity,
       height: 52,
@@ -592,7 +782,9 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: color, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -603,7 +795,11 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
             Flexible(
               child: Text(
                 label,
-                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -639,7 +835,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -652,7 +848,12 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.5),
+            style: TextStyle(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+            ),
           ),
         ],
       ),

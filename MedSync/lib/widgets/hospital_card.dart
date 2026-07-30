@@ -6,11 +6,7 @@ class HospitalCard extends StatelessWidget {
   final HospitalInfo hospital;
   final VoidCallback onTap;
 
-  const HospitalCard({
-    super.key,
-    required this.hospital,
-    required this.onTap,
-  });
+  const HospitalCard({super.key, required this.hospital, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -32,11 +28,16 @@ class HospitalCard extends StatelessWidget {
                     children: [
                       Text(
                         hospital.name,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       Text(
                         hospital.location,
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.5),
+                        ),
                       ),
                     ],
                   ),
@@ -44,12 +45,16 @@ class HospitalCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: hospital.estimatedWaitTime.inMinutes < 30 ? Colors.green.withAlpha((255 * 0.2).toInt()) : Colors.red.withAlpha((255 * 0.2).toInt()),
+                    color: hospital.estimatedWaitTime.inMinutes < 30
+                        ? Colors.green.withAlpha((255 * 0.2).toInt())
+                        : Colors.red.withAlpha((255 * 0.2).toInt()),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.timer_outlined,
-                    color: hospital.estimatedWaitTime.inMinutes < 30 ? Colors.greenAccent : Colors.redAccent,
+                    color: hospital.estimatedWaitTime.inMinutes < 30
+                        ? Colors.greenAccent
+                        : Colors.redAccent,
                   ),
                 ),
               ],
@@ -84,14 +89,20 @@ class HospitalCard extends StatelessWidget {
             const SizedBox(height: 16),
             Row(
               children: [
-                const Icon(Icons.emergency_outlined, size: 16, color: Colors.redAccent),
+                const Icon(
+                  Icons.emergency_outlined,
+                  size: 16,
+                  color: Colors.redAccent,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'ICU Status: ${hospital.icuAvailable > 0 ? "${hospital.icuAvailable} Beds Available" : "Full"}',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: hospital.icuAvailable > 0 ? Colors.greenAccent : Colors.redAccent,
+                    color: hospital.icuAvailable > 0
+                        ? Colors.greenAccent
+                        : Colors.redAccent,
                   ),
                 ),
               ],
@@ -113,8 +124,17 @@ class HospitalCard extends StatelessWidget {
       children: [
         Icon(icon, color: color, size: 20),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-        Text(label, style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.5))),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            color: Colors.white.withValues(alpha: 0.5),
+          ),
+        ),
       ],
     );
   }

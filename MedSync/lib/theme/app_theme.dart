@@ -1,160 +1,141 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Shared clinical design system. Individual screens should consume these
+/// semantic tokens instead of introducing role-specific palettes.
 class AppTheme {
-  static const primaryColor = Color(0xFF6366F1); // Indigo
-  static const secondaryColor = Color(0xFFEC4899); // Pink
-  static const accentColor = Color(0xFF10B981); // Emerald
-  static const backgroundColor = Color(0xFF0F172A); // Dark Slate
-  static const cardColor = Color(0xFF1E293B); // Slate 800
+  static const primaryColor = Color(0xFF1769AA);
+  static const primaryDark = Color(0xFF103D63);
+  static const secondaryColor = Color(0xFF00897B);
+  static const accentColor = Color(0xFF27A589);
+  static const backgroundColor = Color(0xFFF4F7FA);
+  static const cardColor = Color(0xFFFFFFFF);
+  static const textPrimary = Color(0xFF13263A);
+  static const textSecondary = Color(0xFF52677A);
+  static const borderColor = Color(0xFFD9E3EA);
+  static const errorColor = Color(0xFFC63D4A);
 
-  // Lavender Theme Colors (Dark)
-  static const lavenderPrimary = Color(0xFF8B5CF6); // Violet 500
-  static const lavenderSecondary = Color(0xFFA78BFA); // Violet 400
-  static const lavenderAccent = Color(0xFFD8B4FE); // Purple 300
-  static const lavenderBackground = Color(0xFF1E1B4B); // Very Dark Indigo
-  static const lavenderCard = Color(0xFF312E81); // Dark Indigo
-  static const lavenderText = Color(0xFFE0E7FF); // Indigo 100
+  // Kept for compatibility with screens that currently use these names.
+  static const lavLightPrimary = primaryColor;
+  static const lavLightVibrant = Color(0xFF2A7FBE);
+  static const lavLightMid = secondaryColor;
+  static const lavLightLow = Color(0xFFB8D9E7);
+  static const lavLightTextLow = textSecondary;
+  static const lavLightPale = Color(0xFFE8F3F8);
+  static const lavLightBg = backgroundColor;
+  static const lavLightText = textPrimary;
+  static const lavLightTextSecondary = textSecondary;
+  static const lavLightTextTertiary = Color(0xFF718497);
+  static const lavLightBorder = borderColor;
 
-  // Lavender Light Theme Colors (from Patient Dashboard)
-  static const lavLightPrimary = Color(0xFF5B3FA0);
-  static const lavLightVibrant = Color(0xFF6E52B5);
-  static const lavLightMid = Color(0xFF8A72CC);
-  static const lavLightLow = Color(0xFFC4B8E3);
-  static const lavLightTextLow = Color(0xFFAFA2D3); // Slightly darker for hints
+  static ThemeData get darkTheme => lightTheme;
+  static ThemeData get lavenderTheme => lightTheme;
+  static ThemeData get lavenderLightTheme => lightTheme;
 
-  static const lavLightPale = Color(0xFFEDE8F7);
-  static const lavLightBg = Color(0xFFF3F0FA);
-  static const lavLightText = Color(0xFF1E1640);
-  static const lavLightTextSecondary = Color(0xFF4A3D6E);
-  static const lavLightTextTertiary = Color(0xFF8D80AC);
-  static const lavLightBorder = Color(0xFFDDD5F0);
-
-  
-  static ThemeData get darkTheme {
+  static ThemeData get lightTheme {
+    final base = ThemeData.light();
+    final textTheme = GoogleFonts.manropeTextTheme(
+      base.textTheme,
+    ).apply(bodyColor: textPrimary, displayColor: textPrimary);
     return ThemeData(
-      brightness: Brightness.dark,
-      primaryColor: primaryColor,
+      useMaterial3: true,
+      brightness: Brightness.light,
       scaffoldBackgroundColor: backgroundColor,
-      cardColor: cardColor,
-      colorScheme: ColorScheme.dark(
+      primaryColor: primaryColor,
+      colorScheme: const ColorScheme.light(
         primary: primaryColor,
+        onPrimary: Colors.white,
         secondary: secondaryColor,
+        onSecondary: Colors.white,
         surface: cardColor,
-        onSurface: Colors.white,
+        onSurface: textPrimary,
+        error: errorColor,
       ),
-      fontFamily: GoogleFonts.spaceGrotesk().fontFamily,
-      textTheme: GoogleFonts.spaceGroteskTextTheme(ThemeData.dark().textTheme),
+      fontFamily: GoogleFonts.manrope().fontFamily,
+      textTheme: textTheme,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: cardColor,
+        foregroundColor: textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+      ),
+      cardTheme: CardThemeData(
+        color: cardColor,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: borderColor),
+        ),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
+          minimumSize: const Size(0, 50),
           backgroundColor: primaryColor,
           foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          elevation: 8,
+          elevation: 0,
+          textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          foregroundColor: primaryColor,
+          side: const BorderSide(color: borderColor),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: cardColor.withAlpha((255 * 0.5).toInt()),
+        fillColor: cardColor,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        hintStyle: const TextStyle(color: lavLightTextTertiary, fontSize: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: borderColor),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: borderColor),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: primaryColor, width: 2),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: primaryColor, width: 1.5),
         ),
       ),
-    );
-  }
-  
-  static ThemeData get lavenderTheme {
-    return ThemeData(
-      brightness: Brightness.dark,
-      primaryColor: lavenderPrimary,
-      scaffoldBackgroundColor: lavenderBackground,
-      cardColor: lavenderCard,
-      colorScheme: ColorScheme.dark(
-        primary: lavenderPrimary,
-        secondary: lavenderSecondary,
-        surface: lavenderCard,
-        onSurface: lavenderText,
-      ),
-      fontFamily: GoogleFonts.spaceGrotesk().fontFamily,
-      textTheme: GoogleFonts.spaceGroteskTextTheme(ThemeData.dark().textTheme).copyWith(
-        bodyMedium: const TextStyle(color: lavenderText),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: lavenderPrimary,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          elevation: 8,
-        ),
-      ),
-    );
-  }
-  
-  static ThemeData get lavenderLightTheme {
-    return ThemeData(
-      brightness: Brightness.light,
-      primaryColor: lavLightPrimary,
-      scaffoldBackgroundColor: lavLightBg,
-      cardColor: Colors.white,
-      colorScheme: ColorScheme.light(
-        primary: lavLightPrimary,
-        secondary: lavLightMid,
-        surface: Colors.white,
-        onSurface: lavLightText,
-      ),
-      fontFamily: GoogleFonts.spaceGrotesk().fontFamily,
-      textTheme: GoogleFonts.spaceGroteskTextTheme(ThemeData.light().textTheme).copyWith(
-        bodyMedium: const TextStyle(color: lavLightTextSecondary),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: lavLightPrimary,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          elevation: 4,
-        ),
+      dividerTheme: const DividerThemeData(color: borderColor, thickness: 1),
+      snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: textPrimary,
+        contentTextStyle: TextStyle(color: Colors.white),
       ),
     );
   }
 
-  static BoxDecoration glassBox({double blur = 10.0, double opacity = 0.1, bool isLavender = false, bool isLight = false}) {
-    return BoxDecoration(
-      color: (isLight ? Colors.white : (isLavender ? lavenderText : Colors.white)).withAlpha((255 * opacity).toInt()),
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: (isLight ? lavLightBorder : (isLavender ? lavenderPrimary : Colors.white)).withValues(alpha: 0.1)),
-    );
-  }
+  static BoxDecoration glassBox({
+    double blur = 10.0,
+    double opacity = 0.1,
+    bool isLavender = false,
+    bool isLight = false,
+  }) => BoxDecoration(
+    color: cardColor.withValues(alpha: 0.96),
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(color: borderColor),
+  );
 
-  static InputDecoration inputDecoration(String hint, IconData icon) {
-    return InputDecoration(
-      hintText: hint,
-      prefixIcon: Icon(icon, color: primaryColor),
-      filled: true,
-      fillColor: cardColor.withAlpha((255 * 0.5).toInt()),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: primaryColor, width: 2),
-      ),
-    );
-  }
+  static InputDecoration inputDecoration(String hint, IconData icon) =>
+      InputDecoration(
+        hintText: hint,
+        prefixIcon: Icon(icon, color: primaryColor),
+      );
 }

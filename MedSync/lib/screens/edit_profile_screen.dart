@@ -16,39 +16,36 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
 
   // ── Doctor Clinical Palette ──────────────────────────────────────
-  static const Color _primaryBlue   = Color(0xFF1565C0);
-  static const Color _accentBlue    = Color(0xFF1976D2);
-  static const Color _deepSurface   = Color(0xFFF0F6FF);
-  static const Color _cardSurface   = Color(0xFFFFFFFF);
-  static const Color _textPrimary   = Color(0xFF0D2137);
-  static const Color _textMuted     = Color(0xFF3D5A73);
-  static const Color _successGreen  = Color(0xFF2E7D32);
-  static const Color _dividerColor  = Color(0xFFBBD6F5);
+  static const Color _primaryBlue = Color(0xFF1565C0);
+  static const Color _accentBlue = Color(0xFF1976D2);
+  static const Color _deepSurface = Color(0xFFF0F6FF);
+  static const Color _cardSurface = Color(0xFFFFFFFF);
+  static const Color _textPrimary = Color(0xFF0D2137);
+  static const Color _textMuted = Color(0xFF3D5A73);
+  static const Color _successGreen = Color(0xFF2E7D32);
+  static const Color _dividerColor = Color(0xFFBBD6F5);
 
   // ── Hospital Teal Palette ────────────────────────────────────────
-  static const Color _tealPrimary    = Color(0xFF00897B);
-  static const Color _tealDark       = Color(0xFF00695C);
-  static const Color _tealDeep       = Color(0xFF004D40);
-  static const Color _tealLight      = Color(0xFF4DB6AC);
-  static const Color _tealAccent     = Color(0xFF1DE9B6);
-  static const Color _hBgWhite       = Color(0xFFF5F9F8);
-  static const Color _hCardWhite     = Color(0xFFFFFFFF);
-  static const Color _hTextPrimary   = Color(0xFF1A2E2A);
-  static const Color _hTextMuted     = Color(0xFF9CB0A9);
-  static const Color _hBorderLight   = Color(0xFFE0EDEA);
-  static const Color _hShadow        = Color(0x0D004D40);
+  static const Color _tealPrimary = Color(0xFF00897B);
+  static const Color _tealDark = Color(0xFF00695C);
+  static const Color _tealDeep = Color(0xFF004D40);
+  static const Color _tealLight = Color(0xFF4DB6AC);
+  static const Color _tealAccent = Color(0xFF1DE9B6);
+  static const Color _hBgWhite = Color(0xFFF5F9F8);
+  static const Color _hCardWhite = Color(0xFFFFFFFF);
+  static const Color _hTextPrimary = Color(0xFF1A2E2A);
+  static const Color _hTextMuted = Color(0xFF9CB0A9);
+  static const Color _hBorderLight = Color(0xFFE0EDEA);
+  static const Color _hShadow = Color(0x0D004D40);
 
   // ── Patient Lavender Palette (mirrors PatientDashboardScreen) ────
-  static const Color _lavenderDeep    = Color(0xFF5B3FA0);
-  static const Color _lavenderVibrant = Color(0xFF6E52B5);
-  static const Color _lavenderMid     = Color(0xFF8A72CC);
-  static const Color _lavenderLight   = Color(0xFFC4B8E3);
-  static const Color _lavenderPale    = Color(0xFFEDE8F7);
-  static const Color _lavenderBg      = Color(0xFFF3F0FA);
-  static const Color _pCardBorder     = Color(0xFFDDD5F0);
-  static const Color _pTextPrimary    = Color(0xFF1E1640);
-  static const Color _pTextSecondary  = Color(0xFF4A3D6E);
-  static const Color _pTextTertiary   = Color(0xFF8D80AC);
+  static const Color _lavenderDeep = Color(0xFF5B3FA0);
+  static const Color _lavenderLight = Color(0xFFC4B8E3);
+  static const Color _lavenderPale = Color(0xFFEDE8F7);
+  static const Color _lavenderBg = Color(0xFFF3F0FA);
+  static const Color _pCardBorder = Color(0xFFDDD5F0);
+  static const Color _pTextPrimary = Color(0xFF1E1640);
+  static const Color _pTextTertiary = Color(0xFF8D80AC);
 
   // Common
   late TextEditingController _nameController;
@@ -90,62 +87,100 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
-    final user = Provider.of<local_auth.AuthProvider>(context, listen: false).currentUser!;
+    final user = Provider.of<local_auth.AuthProvider>(
+      context,
+      listen: false,
+    ).currentUser!;
 
-    _nameController  = TextEditingController(text: user.name);
+    _nameController = TextEditingController(text: user.name);
     _phoneController = TextEditingController(text: user.phone);
 
-    _dobController   = TextEditingController(text: user.dob);
-    _selectedGender  = user.gender ?? 'Male';
-    _cityController  = TextEditingController(text: user.address?['city']);
+    _dobController = TextEditingController(text: user.dob);
+    _selectedGender = user.gender ?? 'Male';
+    _cityController = TextEditingController(text: user.address?['city']);
     _stateController = TextEditingController(text: user.address?['state']);
     _pincodeController = TextEditingController(text: user.address?['pincode']);
     _selectedConditions = List<String>.from(user.conditions ?? []);
-    _emergencyNameController     = TextEditingController(text: user.emergencyContact?['name']);
-    _emergencyRelationController = TextEditingController(text: user.emergencyContact?['relation']);
-    _emergencyPhoneController    = TextEditingController(text: user.emergencyContact?['phone']);
+    _emergencyNameController = TextEditingController(
+      text: user.emergencyContact?['name'],
+    );
+    _emergencyRelationController = TextEditingController(
+      text: user.emergencyContact?['relation'],
+    );
+    _emergencyPhoneController = TextEditingController(
+      text: user.emergencyContact?['phone'],
+    );
     _whatsappEnabled = user.whatsappEnabled ?? true;
 
-    _degreeController         = TextEditingController(text: user.degree);
-    _specializationController = TextEditingController(text: user.specialization);
-    _selectedSpecialization   = AppConstants.specializations.contains(user.specialization) ? user.specialization : null;
-    _experienceController     = TextEditingController(text: user.experience);
-    _licenseNoController      = TextEditingController(text: user.licenseNo);
-    _hospitalsController      = TextEditingController(text: user.affiliatedHospitals?.join(', '));
-    _selectedConsultationTypes = List<String>.from(user.consultationTypes ?? []);
+    _degreeController = TextEditingController(text: user.degree);
+    _specializationController = TextEditingController(
+      text: user.specialization,
+    );
+    _selectedSpecialization =
+        AppConstants.specializations.contains(user.specialization)
+        ? user.specialization
+        : null;
+    _experienceController = TextEditingController(text: user.experience);
+    _licenseNoController = TextEditingController(text: user.licenseNo);
+    _hospitalsController = TextEditingController(
+      text: user.affiliatedHospitals?.join(', '),
+    );
+    _selectedConsultationTypes = List<String>.from(
+      user.consultationTypes ?? [],
+    );
 
-    _regNoController          = TextEditingController(text: user.regNo);
-    _selectedHospitalType     = user.hospitalType ?? 'Private';
-    _fullAddressController    = TextEditingController(text: user.address?['full']);
-    _websiteController        = TextEditingController(text: user.website);
-    _adminNameController      = TextEditingController(text: user.adminInfo?['name']);
-    _adminDesignationController = TextEditingController(text: user.adminInfo?['designation']);
-    _adminPhoneController     = TextEditingController(text: user.adminInfo?['phone']);
-    _selectedFacilities       = List<String>.from(user.facilities ?? []);
-    _bedsController           = TextEditingController(text: user.capacity?['beds']);
-    _doctorsCountController   = TextEditingController(text: user.capacity?['doctors']);
+    _regNoController = TextEditingController(text: user.regNo);
+    _selectedHospitalType = user.hospitalType ?? 'Private';
+    _fullAddressController = TextEditingController(text: user.address?['full']);
+    _websiteController = TextEditingController(text: user.website);
+    _adminNameController = TextEditingController(text: user.adminInfo?['name']);
+    _adminDesignationController = TextEditingController(
+      text: user.adminInfo?['designation'],
+    );
+    _adminPhoneController = TextEditingController(
+      text: user.adminInfo?['phone'],
+    );
+    _selectedFacilities = List<String>.from(user.facilities ?? []);
+    _bedsController = TextEditingController(text: user.capacity?['beds']);
+    _doctorsCountController = TextEditingController(
+      text: user.capacity?['doctors'],
+    );
   }
 
   @override
   void dispose() {
-    _nameController.dispose(); _phoneController.dispose();
-    _dobController.dispose(); _cityController.dispose();
-    _stateController.dispose(); _pincodeController.dispose();
-    _emergencyNameController.dispose(); _emergencyRelationController.dispose();
-    _emergencyPhoneController.dispose(); _degreeController.dispose();
-    _specializationController.dispose(); _experienceController.dispose();
-    _licenseNoController.dispose(); _hospitalsController.dispose();
-    _regNoController.dispose(); _fullAddressController.dispose();
-    _websiteController.dispose(); _adminNameController.dispose();
-    _adminDesignationController.dispose(); _adminPhoneController.dispose();
-    _bedsController.dispose(); _doctorsCountController.dispose();
+    _nameController.dispose();
+    _phoneController.dispose();
+    _dobController.dispose();
+    _cityController.dispose();
+    _stateController.dispose();
+    _pincodeController.dispose();
+    _emergencyNameController.dispose();
+    _emergencyRelationController.dispose();
+    _emergencyPhoneController.dispose();
+    _degreeController.dispose();
+    _specializationController.dispose();
+    _experienceController.dispose();
+    _licenseNoController.dispose();
+    _hospitalsController.dispose();
+    _regNoController.dispose();
+    _fullAddressController.dispose();
+    _websiteController.dispose();
+    _adminNameController.dispose();
+    _adminDesignationController.dispose();
+    _adminPhoneController.dispose();
+    _bedsController.dispose();
+    _doctorsCountController.dispose();
     super.dispose();
   }
 
   void _save() async {
     if (_formKey.currentState!.validate()) {
-      final authProvider = Provider.of<local_auth.AuthProvider>(context, listen: false);
-      final currentUser  = authProvider.currentUser!;
+      final authProvider = Provider.of<local_auth.AuthProvider>(
+        context,
+        listen: false,
+      );
+      final currentUser = authProvider.currentUser!;
 
       MedSyncUser updatedUser = MedSyncUser(
         uid: currentUser.uid,
@@ -160,7 +195,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           'city': _cityController.text,
           'state': _stateController.text,
           'pincode': _pincodeController.text,
-          'full': currentUser.role == UserRole.hospital ? _fullAddressController.text : null,
+          'full': currentUser.role == UserRole.hospital
+              ? _fullAddressController.text
+              : null,
         },
         emergencyContact: {
           'name': _emergencyNameController.text,
@@ -172,7 +209,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         specialization: _specializationController.text,
         experience: _experienceController.text,
         licenseNo: _licenseNoController.text,
-        affiliatedHospitals: _hospitalsController.text.split(',').map((e) => e.trim()).toList(),
+        affiliatedHospitals: _hospitalsController.text
+            .split(',')
+            .map((e) => e.trim())
+            .toList(),
         consultationTypes: _selectedConsultationTypes,
         regNo: _regNoController.text,
         hospitalType: _selectedHospitalType,
@@ -201,10 +241,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user       = Provider.of<local_auth.AuthProvider>(context).currentUser!;
-    final isDoc      = user.role == UserRole.doctor;
+    final user = Provider.of<local_auth.AuthProvider>(context).currentUser!;
+    final isDoc = user.role == UserRole.doctor;
     final isHospital = user.role == UserRole.hospital;
-    final isPatient  = user.role == UserRole.patient;
+    final isPatient = user.role == UserRole.patient;
 
     Color bgColor;
     PreferredSizeWidget appBarWidget;
@@ -235,36 +275,68 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             children: [
               // ── Common fields ──
               if (isDoc) ...[
-                _docSectionHeader('Basic Info', Icons.person_rounded, _accentBlue),
+                _docSectionHeader(
+                  'Basic Info',
+                  Icons.person_rounded,
+                  _accentBlue,
+                ),
                 const SizedBox(height: 12),
                 _docField(_nameController, 'Full Name', Icons.person_rounded),
                 const SizedBox(height: 12),
-                _docField(_phoneController, 'Phone Number', Icons.phone_rounded, TextInputType.phone),
+                _docField(
+                  _phoneController,
+                  'Phone Number',
+                  Icons.phone_rounded,
+                  TextInputType.phone,
+                ),
                 const SizedBox(height: 28),
               ] else if (isHospital) ...[
-                _hospSectionHeader('Basic Info', Icons.person_rounded, _tealPrimary),
+                _hospSectionHeader(
+                  'Basic Info',
+                  Icons.person_rounded,
+                  _tealPrimary,
+                ),
                 const SizedBox(height: 12),
-                _hospField(_nameController, 'Hospital Name', Icons.local_hospital_rounded),
+                _hospField(
+                  _nameController,
+                  'Hospital Name',
+                  Icons.local_hospital_rounded,
+                ),
                 const SizedBox(height: 12),
-                _hospField(_phoneController, 'Phone Number', Icons.phone_rounded, TextInputType.phone),
+                _hospField(
+                  _phoneController,
+                  'Phone Number',
+                  Icons.phone_rounded,
+                  TextInputType.phone,
+                ),
                 const SizedBox(height: 28),
               ] else if (isPatient) ...[
                 _patSectionHeader('Basic Info', Icons.person_rounded),
                 const SizedBox(height: 12),
                 _patField(_nameController, 'Full Name', Icons.person_rounded),
                 const SizedBox(height: 12),
-                _patField(_phoneController, 'Phone Number', Icons.phone_rounded, TextInputType.phone),
+                _patField(
+                  _phoneController,
+                  'Phone Number',
+                  Icons.phone_rounded,
+                  TextInputType.phone,
+                ),
                 const SizedBox(height: 28),
               ] else ...[
                 _buildField(_nameController, 'Full Name', Icons.person_outline),
                 const SizedBox(height: 16),
-                _buildField(_phoneController, 'Phone Number', Icons.phone_android_outlined, TextInputType.phone),
+                _buildField(
+                  _phoneController,
+                  'Phone Number',
+                  Icons.phone_android_outlined,
+                  TextInputType.phone,
+                ),
                 const SizedBox(height: 32),
               ],
 
               // ── Role-specific form ──
-              if (user.role == UserRole.patient)  _buildPatientForm(),
-              if (user.role == UserRole.doctor)   _buildDoctorForm(),
+              if (user.role == UserRole.patient) _buildPatientForm(),
+              if (user.role == UserRole.doctor) _buildDoctorForm(),
               if (user.role == UserRole.hospital) _buildHospitalForm(),
 
               const SizedBox(height: 32),
@@ -280,42 +352,69 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           backgroundColor: _primaryBlue,
                           foregroundColor: Colors.white,
                           elevation: 2,
-                          shadowColor: _primaryBlue.withOpacity(0.3),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shadowColor: _primaryBlue.withValues(alpha: 0.3),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                         icon: const Icon(Icons.save_rounded, size: 20),
-                        label: const Text('SAVE CHANGES', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: 0.5)),
+                        label: const Text(
+                          'SAVE CHANGES',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
                       )
                     : isHospital
-                        ? ElevatedButton.icon(
-                            onPressed: _save,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _tealPrimary,
-                              foregroundColor: Colors.white,
-                              elevation: 2,
-                              shadowColor: _tealPrimary.withOpacity(0.3),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            ),
-                            icon: const Icon(Icons.save_rounded, size: 20),
-                            label: const Text('SAVE CHANGES', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: 0.5)),
-                          )
-                        : isPatient
-                            ? ElevatedButton.icon(
-                                onPressed: _save,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: _lavenderDeep,
-                                  foregroundColor: Colors.white,
-                                  elevation: 2,
-                                  shadowColor: _lavenderDeep.withOpacity(0.35),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                ),
-                                icon: const Icon(Icons.save_rounded, size: 20),
-                                label: const Text('SAVE CHANGES', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, letterSpacing: 0.5)),
-                              )
-                            : ElevatedButton(
-                                onPressed: _save,
-                                child: const Text('SAVE CHANGES'),
-                              ),
+                    ? ElevatedButton.icon(
+                        onPressed: _save,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _tealPrimary,
+                          foregroundColor: Colors.white,
+                          elevation: 2,
+                          shadowColor: _tealPrimary.withValues(alpha: 0.3),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.save_rounded, size: 20),
+                        label: const Text(
+                          'SAVE CHANGES',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      )
+                    : isPatient
+                    ? ElevatedButton.icon(
+                        onPressed: _save,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _lavenderDeep,
+                          foregroundColor: Colors.white,
+                          elevation: 2,
+                          shadowColor: _lavenderDeep.withValues(alpha: 0.35),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        icon: const Icon(Icons.save_rounded, size: 20),
+                        label: const Text(
+                          'SAVE CHANGES',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      )
+                    : ElevatedButton(
+                        onPressed: _save,
+                        child: const Text('SAVE CHANGES'),
+                      ),
               ),
               const SizedBox(height: 24),
             ],
@@ -337,7 +436,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             colors: [Color(0xFF0D47A1), Color(0xFF1565C0), Color(0xFF1976D2)],
           ),
           boxShadow: [
-            BoxShadow(color: Color(0x441565C0), blurRadius: 12, offset: Offset(0, 4)),
+            BoxShadow(
+              color: Color(0x441565C0),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
           ],
         ),
         child: SafeArea(
@@ -346,32 +449,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                   onPressed: () => Navigator.pop(context),
                 ),
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.edit_rounded, color: Colors.white, size: 20),
+                  child: const Icon(
+                    Icons.edit_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(
                     'Edit Profile',
-                    style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.4),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                    ),
                   ),
                 ),
                 Container(
                   margin: const EdgeInsets.only(right: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: IconButton(
-                    icon: const Icon(Icons.check_rounded, color: Colors.white, size: 22),
+                    icon: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                     tooltip: 'Save',
                     onPressed: _save,
                   ),
@@ -409,9 +529,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
           boxShadow: [
             BoxShadow(
-                color: Color(0x665B3FA0),
-                blurRadius: 14,
-                offset: Offset(0, 5)),
+              color: Color(0x665B3FA0),
+              blurRadius: 14,
+              offset: Offset(0, 5),
+            ),
           ],
         ),
         child: SafeArea(
@@ -420,39 +541,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white, size: 20),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                   onPressed: () => Navigator.pop(context),
                 ),
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.edit_rounded,
-                      color: Colors.white, size: 20),
+                  child: const Icon(
+                    Icons.edit_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(
                     'Edit Profile',
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4),
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                    ),
                   ),
                 ),
                 Container(
                   margin: const EdgeInsets.only(right: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: IconButton(
-                    icon: const Icon(Icons.check_rounded,
-                        color: Colors.white, size: 22),
+                    icon: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                     tooltip: 'Save',
                     onPressed: _save,
                   ),
@@ -477,7 +608,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             colors: [_tealDeep, _tealPrimary, _tealLight],
           ),
           boxShadow: [
-            BoxShadow(color: Color(0x55004D40), blurRadius: 12, offset: Offset(0, 4)),
+            BoxShadow(
+              color: Color(0x55004D40),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
           ],
         ),
         child: SafeArea(
@@ -486,37 +621,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Row(
               children: [
                 IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white, size: 20),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                   onPressed: () => Navigator.pop(context),
                 ),
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.edit_rounded, color: Colors.white, size: 20),
+                  child: const Icon(
+                    Icons.edit_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
                   child: Text(
                     'Edit Profile',
                     style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4),
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                    ),
                   ),
                 ),
                 Container(
                   margin: const EdgeInsets.only(right: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: IconButton(
-                    icon: const Icon(Icons.check_rounded, color: Colors.white, size: 22),
+                    icon: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                     tooltip: 'Save',
                     onPressed: _save,
                   ),
@@ -549,7 +696,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: color, size: 15),
@@ -558,33 +705,53 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Text(
           title,
           style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: _hTextPrimary,
-              letterSpacing: 0.2),
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: _hTextPrimary,
+            letterSpacing: 0.2,
+          ),
         ),
       ],
     );
   }
 
   // ─── Hospital Input Field ────────────────────────────────────────
-  Widget _hospField(TextEditingController controller, String hint, IconData icon,
-      [TextInputType type = TextInputType.text, bool required = true]) {
+  Widget _hospField(
+    TextEditingController controller,
+    String hint,
+    IconData icon, [
+    TextInputType type = TextInputType.text,
+    bool required = true,
+  ]) {
     return Container(
       decoration: BoxDecoration(
         color: _hCardWhite,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _hBorderLight, width: 1),
         boxShadow: [
-          BoxShadow(color: _hShadow, blurRadius: 16, offset: const Offset(0, 4)),
-          BoxShadow(color: _tealPrimary.withOpacity(0.04), blurRadius: 20, offset: const Offset(0, 8)),
+          BoxShadow(
+            color: _hShadow,
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: _tealPrimary.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
         ],
       ),
       child: TextFormField(
         controller: controller,
         keyboardType: type,
-        style: const TextStyle(color: _hTextPrimary, fontSize: 14, fontWeight: FontWeight.w500),
-        validator: required ? (v) => (v == null || v.isEmpty) ? 'Required' : null : null,
+        style: const TextStyle(
+          color: _hTextPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        validator: required
+            ? (v) => (v == null || v.isEmpty) ? 'Required' : null
+            : null,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(color: _hTextMuted, fontSize: 13),
@@ -592,21 +759,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           filled: true,
           fillColor: _hCardWhite,
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
           enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: _tealPrimary, width: 1.5),
           ),
           errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Colors.red)),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Colors.red),
+          ),
           focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Colors.red)),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Colors.red),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -626,14 +801,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _hBorderLight, width: 1),
         boxShadow: [
-          BoxShadow(color: _hShadow, blurRadius: 16, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: _hShadow,
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: DropdownButtonFormField<T>(
-        value: value,
+        initialValue: value,
         dropdownColor: _hCardWhite,
         style: const TextStyle(
-            color: _hTextPrimary, fontSize: 14, fontWeight: FontWeight.w500),
+          color: _hTextPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
         items: items
             .map((e) => DropdownMenuItem(value: e, child: Text(e.toString())))
             .toList(),
@@ -645,15 +827,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           filled: true,
           fillColor: _hCardWhite,
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
           enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: _tealPrimary, width: 1.5),
           ),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -663,33 +851,65 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget _docSectionHeader(String title, IconData icon, Color color) {
     return Row(
       children: [
-        Container(width: 4, height: 24, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4))),
+        Container(
+          width: 4,
+          height: 24,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
         const SizedBox(width: 10),
         Container(
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
           child: Icon(icon, color: color, size: 15),
         ),
         const SizedBox(width: 10),
-        Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _textPrimary, letterSpacing: 0.2)),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: _textPrimary,
+            letterSpacing: 0.2,
+          ),
+        ),
       ],
     );
   }
 
   // ─── Doctor Input Field ──────────────────────────────────────────
-  Widget _docField(TextEditingController controller, String hint, IconData icon,
-      [TextInputType type = TextInputType.text]) {
+  Widget _docField(
+    TextEditingController controller,
+    String hint,
+    IconData icon, [
+    TextInputType type = TextInputType.text,
+  ]) {
     return Container(
       decoration: BoxDecoration(
         color: _cardSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _dividerColor, width: 1.5),
-        boxShadow: [BoxShadow(color: _dividerColor.withOpacity(0.4), blurRadius: 6, offset: const Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: _dividerColor.withValues(alpha: 0.4),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: TextFormField(
         controller: controller,
         keyboardType: type,
-        style: const TextStyle(color: _textPrimary, fontSize: 14, fontWeight: FontWeight.w500),
+        style: const TextStyle(
+          color: _textPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
         validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
         decoration: InputDecoration(
           hintText: hint,
@@ -697,15 +917,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           prefixIcon: Icon(icon, color: _accentBlue, size: 20),
           filled: true,
           fillColor: _cardSurface,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: const BorderSide(color: _accentBlue, width: 1.5),
           ),
-          errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.red)),
-          focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Colors.red)),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Colors.red),
+          ),
+          focusedErrorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Colors.red),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -725,13 +960,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         color: _cardSurface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _dividerColor, width: 1.5),
-        boxShadow: [BoxShadow(color: _dividerColor.withOpacity(0.4), blurRadius: 6, offset: const Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: _dividerColor.withValues(alpha: 0.4),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: DropdownButtonFormField<T>(
-        value: value,
+        initialValue: value,
         dropdownColor: _cardSurface,
-        style: const TextStyle(color: _textPrimary, fontSize: 14, fontWeight: FontWeight.w500),
-        items: items.map((e) => DropdownMenuItem(value: e, child: Text(e.toString()))).toList(),
+        style: const TextStyle(
+          color: _textPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        items: items
+            .map((e) => DropdownMenuItem(value: e, child: Text(e.toString())))
+            .toList(),
         onChanged: onChanged,
         validator: validator,
         decoration: InputDecoration(
@@ -740,10 +987,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           prefixIcon: Icon(icon, color: _accentBlue, size: 20),
           filled: true,
           fillColor: _cardSurface,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _accentBlue, width: 1.5)),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: _accentBlue, width: 1.5),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -754,9 +1013,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _docSectionHeader('Credentials', Icons.workspace_premium_rounded, _primaryBlue),
+        _docSectionHeader(
+          'Credentials',
+          Icons.workspace_premium_rounded,
+          _primaryBlue,
+        ),
         const SizedBox(height: 12),
-        _docField(_degreeController, 'Degree (e.g. MBBS, MD)', Icons.school_rounded),
+        _docField(
+          _degreeController,
+          'Degree (e.g. MBBS, MD)',
+          Icons.school_rounded,
+        ),
         const SizedBox(height: 12),
         _docDropdown<String>(
           value: _selectedSpecialization,
@@ -770,14 +1037,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           validator: (v) => v == null ? 'Required' : null,
         ),
         const SizedBox(height: 12),
-        _docField(_experienceController, 'Years of Experience', Icons.work_history_rounded, TextInputType.number),
+        _docField(
+          _experienceController,
+          'Years of Experience',
+          Icons.work_history_rounded,
+          TextInputType.number,
+        ),
         const SizedBox(height: 12),
-        _docField(_licenseNoController, 'Medical License No', Icons.verified_user_rounded),
+        _docField(
+          _licenseNoController,
+          'Medical License No',
+          Icons.verified_user_rounded,
+        ),
         const SizedBox(height: 12),
-        _docField(_hospitalsController, 'Affiliated Hospitals (comma-separated)', Icons.local_hospital_rounded),
+        _docField(
+          _hospitalsController,
+          'Affiliated Hospitals (comma-separated)',
+          Icons.local_hospital_rounded,
+        ),
 
         const SizedBox(height: 24),
-        _docSectionHeader('Consultation Types', Icons.medical_information_rounded, _successGreen),
+        _docSectionHeader(
+          'Consultation Types',
+          Icons.medical_information_rounded,
+          _successGreen,
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -786,32 +1070,51 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             final isSelected = _selectedConsultationTypes.contains(type);
             return GestureDetector(
               onTap: () => setState(() {
-                isSelected ? _selectedConsultationTypes.remove(type) : _selectedConsultationTypes.add(type);
+                isSelected
+                    ? _selectedConsultationTypes.remove(type)
+                    : _selectedConsultationTypes.add(type);
               }),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 9,
+                ),
                 decoration: BoxDecoration(
-                  color: isSelected ? _successGreen.withOpacity(0.12) : _cardSurface,
+                  color: isSelected
+                      ? _successGreen.withValues(alpha: 0.12)
+                      : _cardSurface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isSelected ? _successGreen : _dividerColor,
                     width: isSelected ? 2 : 1.5,
                   ),
-                  boxShadow: [BoxShadow(color: _dividerColor.withOpacity(0.3), blurRadius: 4, offset: const Offset(0, 2))],
+                  boxShadow: [
+                    BoxShadow(
+                      color: _dividerColor.withValues(alpha: 0.3),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (isSelected) ...[
-                      Icon(Icons.check_circle_rounded, color: _successGreen, size: 14),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: _successGreen,
+                        size: 14,
+                      ),
                       const SizedBox(width: 5),
                     ],
                     Text(
                       type,
                       style: TextStyle(
                         color: isSelected ? _successGreen : _textMuted,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                         fontSize: 13,
                       ),
                     ),
@@ -833,31 +1136,54 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         // ── Personal Details ──
         _patSectionHeader('Personal Details', Icons.person_rounded),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: _patField(_dobController, 'Date of Birth', Icons.calendar_today_rounded)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _patDropdown<String>(
-              value: _selectedGender,
-              items: const ['Male', 'Female', 'Other'],
-              hint: 'Gender',
-              icon: Icons.wc_rounded,
-              onChanged: (v) => setState(() => _selectedGender = v!),
+        Row(
+          children: [
+            Expanded(
+              child: _patField(
+                _dobController,
+                'Date of Birth',
+                Icons.calendar_today_rounded,
+              ),
             ),
-          ),
-        ]),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _patDropdown<String>(
+                value: _selectedGender,
+                items: const ['Male', 'Female', 'Other'],
+                hint: 'Gender',
+                icon: Icons.wc_rounded,
+                onChanged: (v) => setState(() => _selectedGender = v!),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 28),
 
         // ── Location ──
         _patSectionHeader('Location', Icons.location_on_rounded),
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: _patField(_cityController, 'City', Icons.location_city_rounded)),
-          const SizedBox(width: 8),
-          Expanded(child: _patField(_stateController, 'State', Icons.map_rounded)),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: _patField(
+                _cityController,
+                'City',
+                Icons.location_city_rounded,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _patField(_stateController, 'State', Icons.map_rounded),
+            ),
+          ],
+        ),
         const SizedBox(height: 12),
-        _patField(_pincodeController, 'Pincode', Icons.pin_drop_rounded, TextInputType.number),
+        _patField(
+          _pincodeController,
+          'Pincode',
+          Icons.pin_drop_rounded,
+          TextInputType.number,
+        ),
         const SizedBox(height: 28),
 
         // ── Medical History ──
@@ -866,72 +1192,104 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: ['Diabetes', 'BP', 'Heart Problem', 'Asthma', 'Thyroid', 'None'].map((cond) {
-            final isSelected = _selectedConditions.contains(cond);
-            return GestureDetector(
-              onTap: () {
-                setState(() {
-                  if (isSelected) {
-                    _selectedConditions.remove(cond);
-                  } else {
-                    if (cond == 'None') _selectedConditions.clear();
-                    else _selectedConditions.remove('None');
-                    _selectedConditions.add(cond);
-                  }
-                });
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                decoration: BoxDecoration(
-                  color: isSelected ? _lavenderPale : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isSelected ? _lavenderDeep : _pCardBorder,
-                    width: isSelected ? 1.5 : 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                        color: _lavenderDeep.withOpacity(0.06),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2)),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isSelected) ...[
-                      Icon(Icons.check_circle_rounded,
-                          color: _lavenderDeep, size: 14),
-                      const SizedBox(width: 5),
-                    ],
-                    Text(
-                      cond,
-                      style: TextStyle(
-                        color: isSelected ? _lavenderDeep : _pTextTertiary,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                        fontSize: 13,
-                      ),
+          children:
+              [
+                'Diabetes',
+                'BP',
+                'Heart Problem',
+                'Asthma',
+                'Thyroid',
+                'None',
+              ].map((cond) {
+                final isSelected = _selectedConditions.contains(cond);
+                return GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      if (isSelected) {
+                        _selectedConditions.remove(cond);
+                      } else {
+                        if (cond == 'None') {
+                          _selectedConditions.clear();
+                        } else {
+                          _selectedConditions.remove('None');
+                        }
+                        _selectedConditions.add(cond);
+                      }
+                    });
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 9,
                     ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
+                    decoration: BoxDecoration(
+                      color: isSelected ? _lavenderPale : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isSelected ? _lavenderDeep : _pCardBorder,
+                        width: isSelected ? 1.5 : 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _lavenderDeep.withValues(alpha: 0.06),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isSelected) ...[
+                          Icon(
+                            Icons.check_circle_rounded,
+                            color: _lavenderDeep,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        Text(
+                          cond,
+                          style: TextStyle(
+                            color: isSelected ? _lavenderDeep : _pTextTertiary,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
         ),
         const SizedBox(height: 28),
 
         // ── Emergency Contact ──
         _patSectionHeader('Emergency Contact', Icons.emergency_rounded),
         const SizedBox(height: 12),
-        _patField(_emergencyNameController, 'Contact Name', Icons.person_rounded),
+        _patField(
+          _emergencyNameController,
+          'Contact Name',
+          Icons.person_rounded,
+        ),
         const SizedBox(height: 12),
-        _patField(_emergencyRelationController, 'Relation',
-            Icons.family_restroom_rounded, TextInputType.text, false),
+        _patField(
+          _emergencyRelationController,
+          'Relation',
+          Icons.family_restroom_rounded,
+          TextInputType.text,
+          false,
+        ),
         const SizedBox(height: 12),
-        _patField(_emergencyPhoneController, 'Contact Phone',
-            Icons.phone_rounded, TextInputType.phone),
+        _patField(
+          _emergencyPhoneController,
+          'Contact Phone',
+          Icons.phone_rounded,
+          TextInputType.phone,
+        ),
         const SizedBox(height: 20),
 
         // ── WhatsApp switch ──
@@ -942,26 +1300,32 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             border: Border.all(color: _pCardBorder, width: 1),
             boxShadow: [
               BoxShadow(
-                  color: _lavenderDeep.withOpacity(0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3)),
+                color: _lavenderDeep.withValues(alpha: 0.06),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
             ],
           ),
           child: SwitchListTile(
-            title: const Text('WhatsApp Reminders',
-                style: TextStyle(
-                    color: _pTextPrimary,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14)),
+            title: const Text(
+              'WhatsApp Reminders',
+              style: TextStyle(
+                color: _pTextPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+            ),
             subtitle: const Text(
-                'Receive appointment reminders via WhatsApp',
-                style: TextStyle(color: _pTextTertiary, fontSize: 12)),
+              'Receive appointment reminders via WhatsApp',
+              style: TextStyle(color: _pTextTertiary, fontSize: 12),
+            ),
             value: _whatsappEnabled,
             onChanged: (v) => setState(() => _whatsappEnabled = v),
-            activeColor: _lavenderDeep,
+            activeThumbColor: _lavenderDeep,
             activeTrackColor: _lavenderLight,
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14)),
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
         ),
       ],
@@ -988,7 +1352,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: _lavenderDeep.withOpacity(0.1),
+            color: _lavenderDeep.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: _lavenderDeep, size: 15),
@@ -997,18 +1361,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Text(
           title,
           style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: _pTextPrimary,
-              letterSpacing: 0.2),
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: _pTextPrimary,
+            letterSpacing: 0.2,
+          ),
         ),
       ],
     );
   }
 
   // ─── Patient Input Field ──────────────────────────────────────────
-  Widget _patField(TextEditingController controller, String hint, IconData icon,
-      [TextInputType type = TextInputType.text, bool required = true]) {
+  Widget _patField(
+    TextEditingController controller,
+    String hint,
+    IconData icon, [
+    TextInputType type = TextInputType.text,
+    bool required = true,
+  ]) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -1016,20 +1386,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         border: Border.all(color: _pCardBorder, width: 1),
         boxShadow: [
           BoxShadow(
-              color: _lavenderDeep.withOpacity(0.06),
-              blurRadius: 14,
-              offset: const Offset(0, 4)),
+            color: _lavenderDeep.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
           BoxShadow(
-              color: _lavenderDeep.withOpacity(0.04),
-              blurRadius: 20,
-              offset: const Offset(0, 8)),
+            color: _lavenderDeep.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
         ],
       ),
       child: TextFormField(
         controller: controller,
         keyboardType: type,
         style: const TextStyle(
-            color: _pTextPrimary, fontSize: 14, fontWeight: FontWeight.w500),
+          color: _pTextPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
         validator: required
             ? (v) => (v == null || v.isEmpty) ? 'Required' : null
             : null,
@@ -1040,23 +1415,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           filled: true,
           fillColor: Colors.white,
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
           enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: _lavenderDeep, width: 1.5),
           ),
           errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Colors.red)),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Colors.red),
+          ),
           focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Colors.red)),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Colors.red),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -1077,16 +1458,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         border: Border.all(color: _pCardBorder, width: 1),
         boxShadow: [
           BoxShadow(
-              color: _lavenderDeep.withOpacity(0.06),
-              blurRadius: 14,
-              offset: const Offset(0, 4)),
+            color: _lavenderDeep.withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
         ],
       ),
       child: DropdownButtonFormField<T>(
-        value: value,
+        initialValue: value,
         dropdownColor: Colors.white,
         style: const TextStyle(
-            color: _pTextPrimary, fontSize: 14, fontWeight: FontWeight.w500),
+          color: _pTextPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
         items: items
             .map((e) => DropdownMenuItem(value: e, child: Text(e.toString())))
             .toList(),
@@ -1098,17 +1483,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           filled: true,
           fillColor: Colors.white,
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
           enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none),
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: _lavenderDeep, width: 1.5),
           ),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
         ),
       ),
     );
@@ -1134,24 +1523,58 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(height: 28),
 
         // ── Contact & Location ──
-        _hospSectionHeader('Contact & Location', Icons.location_on_rounded, _tealDark),
+        _hospSectionHeader(
+          'Contact & Location',
+          Icons.location_on_rounded,
+          _tealDark,
+        ),
         const SizedBox(height: 12),
-        _hospField(_fullAddressController, 'Full Address', Icons.location_on_rounded),
+        _hospField(
+          _fullAddressController,
+          'Full Address',
+          Icons.location_on_rounded,
+        ),
         const SizedBox(height: 12),
-        _hospField(_phoneController, 'Phone Number', Icons.phone_rounded, TextInputType.phone),
+        _hospField(
+          _phoneController,
+          'Phone Number',
+          Icons.phone_rounded,
+          TextInputType.phone,
+        ),
         const SizedBox(height: 12),
-        _hospField(_websiteController, 'Website URL', Icons.language_rounded, TextInputType.url, false),
+        _hospField(
+          _websiteController,
+          'Website URL',
+          Icons.language_rounded,
+          TextInputType.url,
+          false,
+        ),
 
         const SizedBox(height: 28),
 
         // ── Admin Details ──
-        _hospSectionHeader('Admin Operator', Icons.admin_panel_settings_rounded, _tealPrimary),
+        _hospSectionHeader(
+          'Admin Operator',
+          Icons.admin_panel_settings_rounded,
+          _tealPrimary,
+        ),
         const SizedBox(height: 12),
         _hospField(_adminNameController, 'Admin Name', Icons.person_rounded),
         const SizedBox(height: 12),
-        _hospField(_adminDesignationController, 'Designation', Icons.badge_rounded, TextInputType.text, false),
+        _hospField(
+          _adminDesignationController,
+          'Designation',
+          Icons.badge_rounded,
+          TextInputType.text,
+          false,
+        ),
         const SizedBox(height: 12),
-        _hospField(_adminPhoneController, 'Admin Phone', Icons.phone_android_rounded, TextInputType.phone),
+        _hospField(
+          _adminPhoneController,
+          'Admin Phone',
+          Icons.phone_android_rounded,
+          TextInputType.phone,
+        ),
 
         const SizedBox(height: 28),
 
@@ -1161,13 +1584,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Row(
           children: [
             Expanded(
-              child: _hospField(_bedsController, 'Total Beds', Icons.king_bed_rounded,
-                  TextInputType.number, false),
+              child: _hospField(
+                _bedsController,
+                'Total Beds',
+                Icons.king_bed_rounded,
+                TextInputType.number,
+                false,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _hospField(_doctorsCountController, 'No. of Doctors',
-                  Icons.medical_services_rounded, TextInputType.number, false),
+              child: _hospField(
+                _doctorsCountController,
+                'No. of Doctors',
+                Icons.medical_services_rounded,
+                TextInputType.number,
+                false,
+              ),
             ),
           ],
         ),
@@ -1175,71 +1608,94 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(height: 28),
 
         // ── Facilities ──
-        _hospSectionHeader('Facilities', Icons.local_hospital_rounded, _tealLight),
+        _hospSectionHeader(
+          'Facilities',
+          Icons.local_hospital_rounded,
+          _tealLight,
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: ['OPD', 'Emergency', 'ICU', 'Lab', 'Pharmacy', 'Blood Bank',
-                      'Radiology', 'Physiotherapy'].map((fac) {
-            final isSelected = _selectedFacilities.contains(fac);
-            return GestureDetector(
-              onTap: () => setState(() {
-                isSelected
-                    ? _selectedFacilities.remove(fac)
-                    : _selectedFacilities.add(fac);
-              }),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? _tealPrimary.withOpacity(0.1)
-                      : _hCardWhite,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isSelected ? _tealPrimary : _hBorderLight,
-                    width: isSelected ? 1.5 : 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                        color: _hShadow,
-                        blurRadius: 8,
-                        offset: const Offset(0, 2)),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isSelected) ...[
-                      Icon(Icons.check_circle_rounded,
-                          color: _tealPrimary, size: 14),
-                      const SizedBox(width: 5),
-                    ],
-                    Text(
-                      fac,
-                      style: TextStyle(
-                        color: isSelected ? _tealPrimary : _hTextMuted,
-                        fontWeight: isSelected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        fontSize: 13,
-                      ),
+          children:
+              [
+                'OPD',
+                'Emergency',
+                'ICU',
+                'Lab',
+                'Pharmacy',
+                'Blood Bank',
+                'Radiology',
+                'Physiotherapy',
+              ].map((fac) {
+                final isSelected = _selectedFacilities.contains(fac);
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    isSelected
+                        ? _selectedFacilities.remove(fac)
+                        : _selectedFacilities.add(fac);
+                  }),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 9,
                     ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? _tealPrimary.withValues(alpha: 0.1)
+                          : _hCardWhite,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isSelected ? _tealPrimary : _hBorderLight,
+                        width: isSelected ? 1.5 : 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _hShadow,
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isSelected) ...[
+                          Icon(
+                            Icons.check_circle_rounded,
+                            color: _tealPrimary,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        Text(
+                          fac,
+                          style: TextStyle(
+                            color: isSelected ? _tealPrimary : _hTextMuted,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
         ),
       ],
     );
   }
 
   // ─── Default (non-doctor) field ──────────────────────────────────
-  Widget _buildField(TextEditingController controller, String hint, IconData icon,
-      [TextInputType type = TextInputType.text]) {
+  Widget _buildField(
+    TextEditingController controller,
+    String hint,
+    IconData icon, [
+    TextInputType type = TextInputType.text,
+  ]) {
     return TextFormField(
       controller: controller,
       keyboardType: type,

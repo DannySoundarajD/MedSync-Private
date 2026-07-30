@@ -56,15 +56,33 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Row(
           children: [
             CircleAvatar(
-              backgroundColor: AppTheme.lavLightPrimary.withAlpha((255 * 0.1).toInt()),
-              child: Text(widget.otherUserName[0].toUpperCase(), style: const TextStyle(color: AppTheme.lavLightPrimary, fontWeight: FontWeight.bold)),
+              backgroundColor: AppTheme.lavLightPrimary.withAlpha(
+                (255 * 0.1).toInt(),
+              ),
+              child: Text(
+                widget.otherUserName[0].toUpperCase(),
+                style: const TextStyle(
+                  color: AppTheme.lavLightPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
             const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.otherUserName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.lavLightText)),
-                const Text('Online', style: TextStyle(fontSize: 12, color: Colors.green)),
+                Text(
+                  widget.otherUserName,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.lavLightText,
+                  ),
+                ),
+                const Text(
+                  'Online',
+                  style: TextStyle(fontSize: 12, color: Colors.green),
+                ),
               ],
             ),
           ],
@@ -81,7 +99,12 @@ class _ChatScreenState extends State<ChatScreen> {
                 }
                 final messages = snapshot.data ?? [];
                 if (messages.isEmpty) {
-                  return const Center(child: Text('No messages yet. Say hello! 👋', style: TextStyle(color: AppTheme.lavLightTextTertiary)));
+                  return const Center(
+                    child: Text(
+                      'No messages yet. Say hello! 👋',
+                      style: TextStyle(color: AppTheme.lavLightTextTertiary),
+                    ),
+                  );
                 }
                 return ListView.builder(
                   controller: _scrollController,
@@ -107,15 +130,24 @@ class _ChatScreenState extends State<ChatScreen> {
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         child: Column(
-          crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: isMe
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               decoration: BoxDecoration(
                 gradient: isMe
-                    ? const LinearGradient(colors: [AppTheme.lavLightPrimary, AppTheme.lavLightVibrant])
+                    ? const LinearGradient(
+                        colors: [
+                          AppTheme.lavLightPrimary,
+                          AppTheme.lavLightVibrant,
+                        ],
+                      )
                     : null,
                 color: isMe ? null : Colors.white,
                 borderRadius: BorderRadius.only(
@@ -124,21 +156,32 @@ class _ChatScreenState extends State<ChatScreen> {
                   bottomLeft: Radius.circular(isMe ? 18 : 4),
                   bottomRight: Radius.circular(isMe ? 4 : 18),
                 ),
-                border: isMe ? null : Border.all(color: AppTheme.lavLightBorder),
+                border: isMe
+                    ? null
+                    : Border.all(color: AppTheme.lavLightBorder),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 5,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: Text(message.text, style: TextStyle(color: isMe ? Colors.white : AppTheme.lavLightText, height: 1.4)),
+              child: Text(
+                message.text,
+                style: TextStyle(
+                  color: isMe ? Colors.white : AppTheme.lavLightText,
+                  height: 1.4,
+                ),
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               DateFormat('hh:mm a').format(message.timestamp),
-              style: TextStyle(fontSize: 10, color: Colors.white.withValues(alpha: 0.4)),
+              style: TextStyle(
+                fontSize: 10,
+                color: Colors.white.withValues(alpha: 0.4),
+              ),
             ),
           ],
         ),
@@ -178,10 +221,16 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: const BoxDecoration(
-                gradient: LinearGradient(colors: [AppTheme.lavLightPrimary, AppTheme.lavLightMid]),
+                gradient: LinearGradient(
+                  colors: [AppTheme.lavLightPrimary, AppTheme.lavLightMid],
+                ),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
+              child: const Icon(
+                Icons.send_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
           ),
         ],

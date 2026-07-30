@@ -3,13 +3,11 @@ import 'package:uuid/uuid.dart';
 import '../models/patient_model.dart';
 import '../models/hospital_model.dart';
 import '../services/ai_service.dart';
-import '../services/hospital_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class HealthProvider with ChangeNotifier {
   final AIService _aiService = AIService();
-  final MockHospitalService _hospitalService = MockHospitalService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -40,13 +38,23 @@ class HealthProvider with ChangeNotifier {
         return HospitalInfo(
           id: doc.id,
           name: data['name'] ?? 'Unknown Hospital',
-          location: (data['address'] as Map<String, dynamic>?)?['city'] ?? 'Unknown Location',
+          location:
+              (data['address'] as Map<String, dynamic>?)?['city'] ??
+              'Unknown Location',
           availableBeds: int.tryParse(capacity['beds']?.toString() ?? '0') ?? 0,
           totalBeds: int.tryParse(capacity['beds']?.toString() ?? '0') ?? 0,
-          freeDoctors: int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
-          totalDoctors: int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
-          estimatedWaitTime: const Duration(minutes: 15), // Placeholder for real logic
-          icuAvailable: int.tryParse(data['facilities']?.contains('ICU') == true ? '1' : '0') ?? 0,
+          freeDoctors:
+              int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
+          totalDoctors:
+              int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
+          estimatedWaitTime: const Duration(
+            minutes: 15,
+          ), // Placeholder for real logic
+          icuAvailable:
+              int.tryParse(
+                data['facilities']?.contains('ICU') == true ? '1' : '0',
+              ) ??
+              0,
         );
       }).toList();
     } catch (e) {
@@ -61,21 +69,32 @@ class HealthProvider with ChangeNotifier {
         .collection('users')
         .where('role', isEqualTo: 'hospital')
         .snapshots()
-        .map((snap) => snap.docs.map((doc) {
-              final data = doc.data();
-              final capacity = data['capacity'] as Map<String, dynamic>? ?? {};
-              return HospitalInfo(
-                id: doc.id,
-                name: data['name'] ?? 'Unknown Hospital',
-                location: (data['address'] as Map<String, dynamic>?)?['city'] ?? 'Unknown Location',
-                availableBeds: int.tryParse(capacity['beds']?.toString() ?? '0') ?? 0,
-                totalBeds: int.tryParse(capacity['beds']?.toString() ?? '0') ?? 0,
-                freeDoctors: int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
-                totalDoctors: int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
-                estimatedWaitTime: const Duration(minutes: 15),
-                icuAvailable: int.tryParse(data['facilities']?.contains('ICU') == true ? '1' : '0') ?? 0,
-              );
-            }).toList());
+        .map(
+          (snap) => snap.docs.map((doc) {
+            final data = doc.data();
+            final capacity = data['capacity'] as Map<String, dynamic>? ?? {};
+            return HospitalInfo(
+              id: doc.id,
+              name: data['name'] ?? 'Unknown Hospital',
+              location:
+                  (data['address'] as Map<String, dynamic>?)?['city'] ??
+                  'Unknown Location',
+              availableBeds:
+                  int.tryParse(capacity['beds']?.toString() ?? '0') ?? 0,
+              totalBeds: int.tryParse(capacity['beds']?.toString() ?? '0') ?? 0,
+              freeDoctors:
+                  int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
+              totalDoctors:
+                  int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
+              estimatedWaitTime: const Duration(minutes: 15),
+              icuAvailable:
+                  int.tryParse(
+                    data['facilities']?.contains('ICU') == true ? '1' : '0',
+                  ) ??
+                  0,
+            );
+          }).toList(),
+        );
   }
 
   Future<void> loadPatientData() async {
@@ -86,7 +105,9 @@ class HealthProvider with ChangeNotifier {
       if (doc.exists) {
         debugPrint("DEBUG: health.loadPatientData: Document found");
         _currentPatient = PatientDetails.fromJson(doc.data()!);
-        debugPrint("DEBUG: health.loadPatientData: _currentPatient set to ${_currentPatient?.name}");
+        debugPrint(
+          "DEBUG: health.loadPatientData: _currentPatient set to ${_currentPatient?.name}",
+        );
         notifyListeners();
       } else {
         debugPrint("DEBUG: health.loadPatientData: Document NOT found!");
@@ -120,12 +141,15 @@ class HealthProvider with ChangeNotifier {
       history: history,
       analysis: analysis,
       registrationTime: DateTime.now(),
-      tokenId: analysis.priority == PriorityLevel.Red 
-          ? "SOS-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}" 
+      tokenId: analysis.priority == PriorityLevel.red
+          ? "SOS-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}"
           : "Q-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}",
     );
 
-    await _firestore.collection('patients').doc(user.uid).set(_currentPatient!.toJson());
+    await _firestore
+        .collection('patients')
+        .doc(user.uid)
+        .set(_currentPatient!.toJson());
 
     _isLoading = false;
     notifyListeners();
@@ -152,13 +176,16 @@ class HealthProvider with ChangeNotifier {
       analysis: analysis,
       registrationTime: _currentPatient!.registrationTime,
       assignedHospitalId: _currentPatient!.assignedHospitalId,
-      tokenId: analysis.priority == PriorityLevel.Red 
-          ? "SOS-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}" 
+      tokenId: analysis.priority == PriorityLevel.red
+          ? "SOS-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}"
           : "Q-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}",
     );
 
     debugPrint("DEBUG: Writing updated patient to Firestore...");
-    await _firestore.collection('patients').doc(user.uid).set(_currentPatient!.toJson());
+    await _firestore
+        .collection('patients')
+        .doc(user.uid)
+        .set(_currentPatient!.toJson());
     debugPrint("DEBUG: Firestore write complete");
     notifyListeners();
   }
@@ -177,9 +204,9 @@ class HealthProvider with ChangeNotifier {
         analysis: _currentPatient!.analysis,
         registrationTime: _currentPatient!.registrationTime,
         assignedHospitalId: hospitalId,
-        tokenId: 'T-${hospitalId}-${const Uuid().v4().substring(0, 4)}',
+        tokenId: 'T-$hospitalId-${const Uuid().v4().substring(0, 4)}',
       );
-      
+
       await _firestore.collection('patients').doc(user.uid).update({
         'assignedHospitalId': hospitalId,
         'tokenId': _currentPatient!.tokenId,
@@ -199,7 +226,10 @@ class HealthProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<List<Map<String, dynamic>>> getFilteredDoctors(String specialization, {String? hospitalId}) async {
+  Future<List<Map<String, dynamic>>> getFilteredDoctors(
+    String specialization, {
+    String? hospitalId,
+  }) async {
     try {
       Query query = _firestore
           .collection('users')
@@ -210,22 +240,23 @@ class HealthProvider with ChangeNotifier {
       final searchSpec = specialization.toLowerCase().trim();
       final aliases = _getSpecializationAliases(searchSpec);
 
-      return snapshot.docs
-          .map((doc) => doc.data() as Map<String, dynamic>)
-          .where((data) {
-            final docSpec = (data['specialization'] as String? ?? '').toLowerCase().trim();
-            final matchesSpec = docSpec == searchSpec || aliases.contains(docSpec);
-            
-            if (hospitalId != null) {
-              final affiliated = data['affiliatedHospitals'] as List? ?? [];
-              // Note: Matching by name or ID depending on how hospitals are stored in doctor profile
-              // For now, assume doctors store hospital names or IDs in 'affiliatedHospitals'
-              return matchesSpec && affiliated.contains(hospitalId);
-            }
-            
-            return matchesSpec;
-          })
-          .toList();
+      return snapshot.docs.map((doc) => doc.data() as Map<String, dynamic>).where((
+        data,
+      ) {
+        final docSpec = (data['specialization'] as String? ?? '')
+            .toLowerCase()
+            .trim();
+        final matchesSpec = docSpec == searchSpec || aliases.contains(docSpec);
+
+        if (hospitalId != null) {
+          final affiliated = data['affiliatedHospitals'] as List? ?? [];
+          // Note: Matching by name or ID depending on how hospitals are stored in doctor profile
+          // For now, assume doctors store hospital names or IDs in 'affiliatedHospitals'
+          return matchesSpec && affiliated.contains(hospitalId);
+        }
+
+        return matchesSpec;
+      }).toList();
     } catch (e) {
       debugPrint('Error filtering doctors: $e');
       return [];
@@ -234,10 +265,21 @@ class HealthProvider with ChangeNotifier {
 
   List<String> _getSpecializationAliases(String spec) {
     final lowerSpec = spec.toLowerCase();
-    if (lowerSpec.contains('general physician') || lowerSpec.contains('gp') || lowerSpec.contains('physician') || lowerSpec.contains('physicain')) {
-      return ['general physician', 'general medicine', 'gp', 'internal medicine', 'physician', 'general physicain'];
+    if (lowerSpec.contains('general physician') ||
+        lowerSpec.contains('gp') ||
+        lowerSpec.contains('physician') ||
+        lowerSpec.contains('physicain')) {
+      return [
+        'general physician',
+        'general medicine',
+        'gp',
+        'internal medicine',
+        'physician',
+        'general physicain',
+      ];
     }
-    if (lowerSpec.contains('cardiologist') || lowerSpec.contains('cardiology')) {
+    if (lowerSpec.contains('cardiologist') ||
+        lowerSpec.contains('cardiology')) {
       return ['cardiology', 'heart specialist', 'cardiologist'];
     }
     if (lowerSpec.contains('dermatologist')) {
@@ -257,25 +299,29 @@ class HealthProvider with ChangeNotifier {
   }) async {
     final user = _auth.currentUser;
     if (user == null) return;
-    
+
     if (_currentPatient == null) {
-      debugPrint("DEBUG: _currentPatient is null in bookAppointment, attempting to load...");
+      debugPrint(
+        "DEBUG: _currentPatient is null in bookAppointment, attempting to load...",
+      );
       await loadPatientData();
     }
-    
+
     if (_currentPatient == null) {
       debugPrint("DEBUG: _currentPatient still null after load attempt!");
-      throw Exception("Please complete your medical profile/registration first.");
+      throw Exception(
+        "Please complete your medical profile/registration first.",
+      );
     }
 
     // Check capacity before booking
     final sessionDoc = await _firestore.collection('slots').doc(slotId).get();
     if (!sessionDoc.exists) throw Exception("Session not found");
-    
+
     final data = sessionDoc.data()!;
     final bookedCount = data['bookedCount'] ?? 0;
     final totalCapacity = data['totalCapacity'] ?? 0;
-    
+
     if (!force && bookedCount >= totalCapacity) {
       debugPrint('Session is full');
       throw Exception("Session is full");
@@ -299,19 +345,25 @@ class HealthProvider with ChangeNotifier {
       'doctorName': doctorName,
       'hospitalId': hospitalId,
       'hospitalName': hospitalName,
-      'slotId': slotId, 
+      'slotId': slotId,
       'time': slot.toIso8601String(),
       'status': 'awaiting_review',
       'ai_remedy': aiSuggestion['remedy'],
       'ai_medicine': aiSuggestion['medicine'],
-      'triage_report': _currentPatient!.analysis?.triageReport ?? _currentPatient!.analysis?.meaning ?? 'Standard triage completion.',
+      'triage_report':
+          _currentPatient!.analysis?.triageReport ??
+          _currentPatient!.analysis?.meaning ??
+          'Standard triage completion.',
       'priority': _currentPatient!.analysis?.priority.name ?? 'Green',
       'doctor_opinion': '',
       'createdAt': FieldValue.serverTimestamp(),
     };
 
     final batch = _firestore.batch();
-    batch.set(_firestore.collection('appointments').doc(appointmentId), appointmentData);
+    batch.set(
+      _firestore.collection('appointments').doc(appointmentId),
+      appointmentData,
+    );
     batch.update(_firestore.collection('slots').doc(slotId), {
       'bookedCount': FieldValue.increment(1),
       // Automatically disable if full, but only if not forced
@@ -338,9 +390,21 @@ class HealthProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final startDateTime = DateTime(date.year, date.month, date.day, startTime.hour, startTime.minute);
-      final endDateTime = DateTime(date.year, date.month, date.day, endTime.hour, endTime.minute);
-      
+      final startDateTime = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        startTime.hour,
+        startTime.minute,
+      );
+      final endDateTime = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        endTime.hour,
+        endTime.minute,
+      );
+
       final slotId = const Uuid().v4();
       final slotData = {
         'id': slotId,
@@ -359,7 +423,7 @@ class HealthProvider with ChangeNotifier {
         'assignmentStatus': 'pending_doctor',
         'createdAt': FieldValue.serverTimestamp(),
       };
-      
+
       await _firestore.collection('slots').doc(slotId).set(slotData);
     } catch (e) {
       debugPrint('Error creating session: $e');
@@ -446,16 +510,16 @@ class HealthProvider with ChangeNotifier {
     String? hospitalId,
   }) async {
     try {
-      Query query = _firestore.collection('slots').where('doctorId', isEqualTo: doctorId);
-      
+      Query query = _firestore
+          .collection('slots')
+          .where('doctorId', isEqualTo: doctorId);
+
       if (hospitalId != null && hospitalId.isNotEmpty) {
         query = query.where('hospitalId', isEqualTo: hospitalId);
       }
-          
+
       final snapshot = await query.get();
-          
-      final now = DateTime.now();
-      
+
       // Filter and sort client-side
       final slots = snapshot.docs
           .map((doc) {
@@ -471,8 +535,10 @@ class HealthProvider with ChangeNotifier {
           .toList();
 
       // Manual sort by dateTime
-      slots.sort((a, b) => (a['dateTime'] as String).compareTo(b['dateTime'] as String));
-          
+      slots.sort(
+        (a, b) => (a['dateTime'] as String).compareTo(b['dateTime'] as String),
+      );
+
       return slots;
     } catch (e) {
       debugPrint('Error fetching slots: $e');
@@ -482,7 +548,7 @@ class HealthProvider with ChangeNotifier {
 
   Future<List<Map<String, dynamic>>> getDoctorsByIds(List<String> ids) async {
     if (ids.isEmpty) return [];
-    
+
     try {
       // Chunk IDs to handle Firestore whereIn limit of 10
       List<List<String>> chunks = [];
@@ -509,17 +575,24 @@ class HealthProvider with ChangeNotifier {
     try {
       final now = DateTime.now();
       final todayStart = DateTime(now.year, now.month, now.day);
-      
+
       final appointmentsSnapshot = await _firestore
           .collection('appointments')
           .where('hospitalId', isEqualTo: hospitalId)
-          .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(todayStart))
+          .where(
+            'createdAt',
+            isGreaterThanOrEqualTo: Timestamp.fromDate(todayStart),
+          )
           .get();
 
       final allToday = appointmentsSnapshot.docs.length;
-      final waiting = appointmentsSnapshot.docs.where((doc) => doc.get('status') == 'awaiting_review').length;
-      final confirmed = appointmentsSnapshot.docs.where((doc) => doc.get('status') == 'confirmed').length;
-      
+      final waiting = appointmentsSnapshot.docs
+          .where((doc) => doc.get('status') == 'awaiting_review')
+          .length;
+      final confirmed = appointmentsSnapshot.docs
+          .where((doc) => doc.get('status') == 'confirmed')
+          .length;
+
       // For emergencies, we might need a specific flag or check priority
       // Assuming 'priority' exists in appointment data (added in triage)
       final emergencies = appointmentsSnapshot.docs.where((doc) {
@@ -532,15 +605,24 @@ class HealthProvider with ChangeNotifier {
       final slotsSnapshot = await _firestore
           .collection('slots')
           .where('hospitalId', isEqualTo: hospitalId)
-          .where('dateTime', isGreaterThanOrEqualTo: todayStart.toIso8601String())
+          .where(
+            'dateTime',
+            isGreaterThanOrEqualTo: todayStart.toIso8601String(),
+          )
           .get();
-      
-      final activeDoctorIds = slotsSnapshot.docs.map((doc) => doc.get('doctorId')).toSet();
+
+      final activeDoctorIds = slotsSnapshot.docs
+          .map((doc) => doc.get('doctorId'))
+          .toSet();
 
       // Load hospital capacity from user profile
-      final hospitalDoc = await _firestore.collection('users').doc(hospitalId).get();
+      final hospitalDoc = await _firestore
+          .collection('users')
+          .doc(hospitalId)
+          .get();
       final hospData = hospitalDoc.data() ?? {};
-      final totalBeds = int.tryParse(hospData['capacity']?['beds']?.toString() ?? '0') ?? 0;
+      final totalBeds =
+          int.tryParse(hospData['capacity']?['beds']?.toString() ?? '0') ?? 0;
 
       String status = 'Normal';
       Color statusColor = Colors.greenAccent;
@@ -557,7 +639,8 @@ class HealthProvider with ChangeNotifier {
         'totalPatients': allToday,
         'waitingNow': waiting + confirmed,
         'activeDoctors': activeDoctorIds.length,
-        'availableBeds': totalBeds, // This should be calculated (total - occupied)
+        'availableBeds':
+            totalBeds, // This should be calculated (total - occupied)
         'appointments': allToday,
         'emergencies': emergencies,
         'status': status,

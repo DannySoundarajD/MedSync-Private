@@ -1,0 +1,53 @@
+- generic [ref=f7e55]:
+  - complementary [ref=f7e56]:
+    - generic [ref=f7e57]:
+      - heading "MedSync" [level=2] [ref=f7e58]
+      - generic [ref=f7e59]: patient
+    - navigation [ref=f7e60]:
+      - generic [ref=f7e61] [cursor=pointer]: Dashboard
+      - generic [ref=f7e67] [cursor=pointer]: Triage AI
+      - generic [ref=f7e72] [cursor=pointer]: Doctors
+      - generic [ref=f7e80] [cursor=pointer]: Profile
+      - generic [ref=f7e86] [cursor=pointer]: Chat
+    - generic [ref=f7e91]:
+      - generic [ref=f7e92]:
+        - generic [ref=f7e93]: T
+        - generic [ref=f7e94]:
+          - generic [ref=f7e95]: Test Patient
+          - generic [ref=f7e96]: test@patient.com
+      - button "Sign Out" [ref=f7e97] [cursor=pointer]
+  - main [ref=f7e102]:
+    - generic [ref=f7e103]:
+      - generic [ref=f7e104]:
+        - heading "Welcome back, Test" [level=1] [ref=f7e105]
+        - paragraph [ref=f7e106]: Your health overview
+      - generic [ref=f7e107]:
+        - generic [ref=f7e108]:
+          - generic [ref=f7e109]:
+            - heading "Latest Triage" [level=3] [ref=f7e110]
+            - generic [ref=f7e111]: NORMAL
+          - generic [ref=f7e112]:
+            - generic [ref=f7e113]:
+              - generic [ref=f7e114]: Symptoms
+              - paragraph
+            - generic [ref=f7e115]:
+              - generic [ref=f7e116]: Assessment
+              - paragraph
+            - button "Find Specialists" [ref=f7e117] [cursor=pointer]
+        - generic [ref=f7e118]:
+          - generic [ref=f7e119]:
+            - heading "Appointments" [level=3] [ref=f7e120]
+            - generic [ref=f7e121]: 0 total
+          - generic [ref=f7e123]:
+            - paragraph [ref=f7e124]: No upcoming appointments
+            - button "Book Appointment" [ref=f7e125] [cursor=pointer]
+        - generic [ref=f7e126]:
+          - generic [ref=f7e127] [cursor=pointer]:
+            - heading "Emergency SOS" [level=4] [ref=f7e130]
+            - paragraph [ref=f7e131]: Immediate attention
+          - generic [ref=f7e132] [cursor=pointer]:
+            - heading "AI Health Chat" [level=4] [ref=f7e135]
+            - paragraph [ref=f7e136]: Get instant advice
+          - generic [ref=f7e137] [cursor=pointer]:
+            - heading "Find Doctors" [level=4] [ref=f7e143]
+            - paragraph [ref=f7e144]: Browse specialists

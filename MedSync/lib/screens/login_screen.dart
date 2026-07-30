@@ -7,13 +7,9 @@ import 'signup_screen.dart';
 // ─── Clinical Color Palette ─────────────────────────────────────────────────
 class _Palette {
   static const Color clinicalBlue = Color(0xFF1565C0);
-  static const Color clinicalBlueDark = Color(0xFF0D47A1);
-  static const Color clinicalBlueDeep = Color(0xFF0A1A3A);
   static const Color teal = Color(0xFF00897B);
   static const Color tealLight = Color(0xFF4DB6AC);
-  static const Color lavender = Color(0xFFB39DDB);
   static const Color lavenderLight = Color(0xFFD1C4E9);
-  static const Color lavenderSoft = Color(0xFFEDE7F6);
   static const Color white = Colors.white;
   static const Color white90 = Color(0xE6FFFFFF);
   static const Color white70 = Color(0xB3FFFFFF);
@@ -46,10 +42,10 @@ class _LoginScreenState extends State<LoginScreen>
       duration: const Duration(milliseconds: 900),
     );
     _fadeIn = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _slideUp = Tween<Offset>(
-      begin: const Offset(0, 0.12),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic));
+    _slideUp = Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero)
+        .animate(
+          CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
+        );
     _animController.forward();
   }
 
@@ -63,15 +59,19 @@ class _LoginScreenState extends State<LoginScreen>
 
   Future<void> _signIn() async {
     if (_formKey.currentState!.validate()) {
-      final authProvider =
-          Provider.of<local_auth.AuthProvider>(context, listen: false);
+      final authProvider = Provider.of<local_auth.AuthProvider>(
+        context,
+        listen: false,
+      );
       final success = await authProvider.signIn(
         _emailController.text.trim(),
         _passwordController.text.trim(),
       );
       if (success && mounted) {
         Navigator.pushReplacement(
-            context, MaterialPageRoute(builder: (_) => const MainShell()));
+          context,
+          MaterialPageRoute(builder: (_) => const MainShell()),
+        );
       }
     }
   }
@@ -104,7 +104,10 @@ class _LoginScreenState extends State<LoginScreen>
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.redAccent.withValues(alpha: 0.6), width: 1),
+        borderSide: BorderSide(
+          color: Colors.redAccent.withValues(alpha: 0.6),
+          width: 1,
+        ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -138,28 +141,37 @@ class _LoginScreenState extends State<LoginScreen>
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: screenHeight - MediaQuery.of(context).padding.top),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: FadeTransition(
-                  opacity: _fadeIn,
-                  child: SlideTransition(
-                    position: _slideUp,
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        children: [
-                          SizedBox(height: screenHeight * 0.06),
-                          // ── Logo ──────────────────────────────────────
-                          _buildLogo(),
-                          const SizedBox(height: 48),
-                          // ── Form Card ─────────────────────────────────
-                          _buildFormCard(),
-                          const SizedBox(height: 28),
-                          // ── Sign-up Link ──────────────────────────────
-                          _buildSignUpLink(),
-                          const SizedBox(height: 32),
-                        ],
+              constraints: BoxConstraints(
+                minHeight: screenHeight - MediaQuery.of(context).padding.top,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
+                    child: FadeTransition(
+                      opacity: _fadeIn,
+                      child: SlideTransition(
+                        position: _slideUp,
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            children: [
+                              SizedBox(height: screenHeight * 0.06),
+                              // ── Logo ──────────────────────────────────────
+                              _buildLogo(),
+                              const SizedBox(height: 22),
+                              _buildAppNotice(),
+                              const SizedBox(height: 22),
+                              // ── Form Card ─────────────────────────────────
+                              _buildFormCard(),
+                              const SizedBox(height: 28),
+                              // ── Sign-up Link ──────────────────────────────
+                              _buildSignUpLink(),
+                              const SizedBox(height: 32),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -256,6 +268,86 @@ class _LoginScreenState extends State<LoginScreen>
           ),
         ),
       ],
+    );
+  }
+
+  // ─── App Notice ────────────────────────────────────────────────────────
+  Widget _buildAppNotice() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.amber.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.amber.withValues(alpha: 0.35)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 28,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.amber.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.amber,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Important App Notice',
+                  style: TextStyle(
+                    color: _Palette.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'MedSync is a mobile-first healthcare application that is currently also available as a web app. Patients can book appointments or share medical concerns by calling +1 504-688-7165. Those details are routed to the appropriate doctor based on specialization and clinical need.',
+            style: TextStyle(
+              color: _Palette.white90,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'AI triage is part of the product workflow. An initial QuickML Qwen integration was attempted, but URL response issues led to the current cloud Ollama Gemma 4 setup. The app uses Firebase instead of Catalyst DataStore because the project is still under active development and the data platform was migrated accordingly.',
+            style: TextStyle(
+              color: _Palette.white90,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'The move from a mobile app to a web-based experience was made based on guidance from Vignesh, Principal Development Advisor at Catalyst.',
+            style: TextStyle(
+              color: _Palette.white90,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -384,7 +476,8 @@ class _LoginScreenState extends State<LoginScreen>
             builder: (context, auth, child) {
               return Column(
                 children: [
-                  if (auth.errorMessage != null) _buildErrorBanner(auth.errorMessage!),
+                  if (auth.errorMessage != null)
+                    _buildErrorBanner(auth.errorMessage!),
                   _buildSignInButton(auth.isLoading),
                 ],
               );
@@ -413,8 +506,11 @@ class _LoginScreenState extends State<LoginScreen>
               color: Colors.redAccent.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.error_outline_rounded,
-                color: Colors.redAccent, size: 16),
+            child: const Icon(
+              Icons.error_outline_rounded,
+              color: Colors.redAccent,
+              size: 16,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -479,8 +575,11 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
                     SizedBox(width: 8),
-                    Icon(Icons.arrow_forward_rounded,
-                        color: _Palette.white, size: 20),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      color: _Palette.white,
+                      size: 20,
+                    ),
                   ],
                 ),
         ),
@@ -493,7 +592,9 @@ class _LoginScreenState extends State<LoginScreen>
     return Center(
       child: TextButton(
         onPressed: () => Navigator.pushReplacement(
-            context, MaterialPageRoute(builder: (_) => const SignupScreen())),
+          context,
+          MaterialPageRoute(builder: (_) => const SignupScreen()),
+        ),
         style: TextButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         ),
@@ -522,3 +623,4 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 }
+

@@ -6,7 +6,7 @@ class MedSyncUser {
   final String email;
   final String name;
   final UserRole role;
-  
+
   // Basic common fields
   final String? phone;
   final Map<String, dynamic>? address;
@@ -124,23 +124,35 @@ class MedSyncUser {
       address: map['address'],
       dob: map['dob'],
       gender: map['gender'],
-      conditions: map['conditions'] != null ? List<String>.from(map['conditions']) : null,
+      conditions: map['conditions'] != null
+          ? List<String>.from(map['conditions'])
+          : null,
       emergencyContact: map['emergencyContact'],
       whatsappEnabled: map['whatsappEnabled'],
       degree: map['degree'],
       specialization: map['specialization'],
       experience: map['experience'],
       licenseNo: map['licenseNo'],
-      affiliatedHospitals: map['affiliatedHospitals'] != null ? List<String>.from(map['affiliatedHospitals']) : null,
-      consultationTypes: map['consultationTypes'] != null ? List<String>.from(map['consultationTypes']) : null,
-      availability: map['availability'] != null ? List<Map<String, dynamic>>.from(map['availability']) : null,
+      affiliatedHospitals: map['affiliatedHospitals'] != null
+          ? List<String>.from(map['affiliatedHospitals'])
+          : null,
+      consultationTypes: map['consultationTypes'] != null
+          ? List<String>.from(map['consultationTypes'])
+          : null,
+      availability: map['availability'] != null
+          ? List<Map<String, dynamic>>.from(map['availability'])
+          : null,
       regNo: map['regNo'],
       hospitalType: map['hospitalType'],
-      facilities: map['facilities'] != null ? List<String>.from(map['facilities']) : null,
+      facilities: map['facilities'] != null
+          ? List<String>.from(map['facilities'])
+          : null,
       adminInfo: map['adminInfo'],
       capacity: map['capacity'],
       website: map['website'],
-      relatedDoctorIds: map['relatedDoctorIds'] != null ? List<String>.from(map['relatedDoctorIds']) : null,
+      relatedDoctorIds: map['relatedDoctorIds'] != null
+          ? List<String>.from(map['relatedDoctorIds'])
+          : null,
       resources: map['resources'],
       department: map['department'],
       status: map['status'],

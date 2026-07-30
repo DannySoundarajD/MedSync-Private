@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../services/ai_service.dart';
 import '../theme/app_theme.dart';
 
@@ -22,7 +21,8 @@ class _AIChatScreenState extends State<AIChatScreen> {
     super.initState();
     _messages.add({
       'role': 'assistant',
-      'content': 'Hello! I am your AI Medical Assistant powered by Gemma. How can I help you today?',
+      'content':
+          'Hello! I am your AI Medical Assistant powered by Catalyst. How can I help you today?',
     });
   }
 
@@ -40,22 +40,21 @@ class _AIChatScreenState extends State<AIChatScreen> {
     try {
       final responseText = await _aiService.getChatResponse(
         _messages,
-        systemPrompt: "You are a professional medical assistant. Provide helpful, concise, and accurate health information. Always suggest seeing a real doctor for serious concerns.",
+        systemPrompt:
+            "You are a professional medical assistant. Provide helpful, concise, and accurate health information. Always suggest seeing a real doctor for serious concerns.",
       );
-      
+
       setState(() {
         _isLoading = false;
-        _messages.add({
-          'role': 'assistant',
-          'content': responseText,
-        });
+        _messages.add({'role': 'assistant', 'content': responseText});
       });
     } catch (e) {
       setState(() {
         _isLoading = false;
         _messages.add({
           'role': 'assistant',
-          'content': 'Sorry, I encountered an error: $e. Please ensure the AI server is running.',
+          'content':
+              'Sorry, I encountered an error: $e. Please ensure the AI server is running.',
         });
       });
     }
@@ -83,7 +82,10 @@ class _AIChatScreenState extends State<AIChatScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_sweep_outlined, color: Colors.white70),
+            icon: const Icon(
+              Icons.delete_sweep_outlined,
+              color: Colors.white70,
+            ),
             onPressed: () => setState(() => _messages.clear()),
           ),
         ],
@@ -93,7 +95,10 @@ class _AIChatScreenState extends State<AIChatScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppTheme.backgroundColor, AppTheme.backgroundColor.withBlue(40)],
+            colors: [
+              AppTheme.backgroundColor,
+              AppTheme.backgroundColor.withBlue(40),
+            ],
           ),
         ),
         child: Column(
@@ -126,9 +131,13 @@ class _AIChatScreenState extends State<AIChatScreen> {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.all(16),
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         decoration: AppTheme.glassBox(opacity: isUser ? 0.2 : 0.1).copyWith(
-          color: isUser ? AppTheme.primaryColor.withOpacity(0.3) : Colors.white10,
+          color: isUser
+              ? AppTheme.primaryColor.withValues(alpha: 0.3)
+              : Colors.white10,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
@@ -160,7 +169,10 @@ class _AIChatScreenState extends State<AIChatScreen> {
         child: const SizedBox(
           width: 20,
           height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryColor),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: AppTheme.primaryColor,
+          ),
         ),
       ),
     );
@@ -170,8 +182,10 @@ class _AIChatScreenState extends State<AIChatScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.2),
-        border: Border(top: BorderSide(color: Colors.white.withOpacity(0.1))),
+        color: Colors.black.withValues(alpha: 0.2),
+        border: Border(
+          top: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+        ),
       ),
       child: Row(
         children: [
@@ -181,11 +195,19 @@ class _AIChatScreenState extends State<AIChatScreen> {
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 hintText: 'Ask anything about health...',
-                hintStyle: TextStyle(color: Colors.white.withOpacity(0.3)),
-                fillColor: Colors.white.withOpacity(0.05),
+                hintStyle: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.3),
+                ),
+                fillColor: Colors.white.withValues(alpha: 0.05),
                 filled: true,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 10,
+                ),
               ),
               onSubmitted: (_) => _sendMessage(),
             ),

@@ -7,7 +7,13 @@ const os = require('os');
 const path = require('path');
 const FormData = require('form-data'); // multipart for Groq STT
 
-// If you don't have node-fetch installed, run: npm i node-fetch form-data express twilio firebase-admin
+try {
+  require('dotenv').config({ path: path.join(__dirname, '.env') });
+} catch (err) {
+  console.warn('dotenv not installed; falling back to process.env values only');
+}
+
+// If you don't have node-fetch installed, run: npm i node-fetch dotenv form-data express twilio firebase-admin
 async function getFetch() {
   try {
     const nf = require('node-fetch');
@@ -21,6 +27,15 @@ async function getFetch() {
 const app = express();
 app.use(express.urlencoded({ extended: false })); // Twilio webhooks (x-www-form-urlencoded)
 app.use(express.json());
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  next();
+});
 
 // ================= CONFIG (INLINE) =================
 // Replace with your rotated credentials
@@ -33,6 +48,9 @@ const GROQ_CHAT_MODEL = 'llama-3.3-70b-versatile';  // Valid Groq model
 const ENABLE_ONE_SHOT_LLM = true;                   // set false to skip LLM and use fallback parser
 const RETRIES = 3;                                  // network retry attempts
 const RETRY_BASE_MS = 500;                          // initial backoff
+const OLLAMA_API_KEY = process.env.OLLAIN_API_KEY || '797f26e5341c4c7b9ae882d30385b491.SL5XmySoWG-Qiho8d_h3CUaX';
+const OLLAMA_API_HOST = process.env.OLLAMA_API_HOST || 'https://ollama.com/api/generate';
+const OLLAMA_DEFAULT_MODEL = process.env.OLLAMA_DEFAULT_MODEL || 'gemma4:cloud';
 // ==================================================
 
 // ---------- Firebase setup ----------
@@ -47,6 +65,80 @@ admin.initializeApp({
   databaseURL: `https://${serviceAccount.project_id}-default-rtdb.firebaseio.com`
 });
 const db = admin.firestore();
+
+// ---------- Ollama Serve Proxy ----------
+async function callOllamaServe(payload) {
+  if (!OLLAMA_API_KEY) {
+    throw new Error('Missing OLLAIN_API_KEY environment variable');
+  }
+
+  const f = await getFetch();
+  const url = `${OLLAMA_API_HOST}/api/chat`;
+  const res = await f(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${OLLAMA_API_KEY}`,
+    },
+    body: JSON.stringify({ ...payload, model: payload.model || OLLAMA_DEFAULT_MODEL }),
+  });
+
+  const text = await res.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (err) {
+    throw new Error(`Ollama response parse failure: ${text}`);
+  }
+
+  if (!res.ok) {
+    const errorMessage = data?.error || data?.message || text;
+    throw new Error(`Ollama ${res.status}: ${errorMessage}`);
+  }
+  return data;
+}
+
+function extractCatalystText(body) {
+  if (!body || typeof body !== 'object') return '';
+  if (Array.isArray(body.choices) && body.choices.length > 0) {
+    const first = body.choices[0];
+    if (first && first.message && first.message.content) return first.message.content.toString();
+    if (first && first.text) return first.text.toString();
+  }
+  if (Array.isArray(body.output) && body.output.length > 0) {
+    const first = body.output[0];
+    return (first && (first.content?.toString() || first.toString())) || '';
+  }
+  return (body.response?.toString() || body.message?.toString() || body.text?.toString() || '');
+}
+
+function buildCatalystPrompt(messages) {
+  if (!Array.isArray(messages)) return { prompt: '', systemPrompt: '' };
+  let systemPrompt = '';
+  const promptLines = [];
+
+  for (const m of messages) {
+    if (!m || typeof m !== 'object') continue;
+    const role = (m.role || '').toString().toLowerCase();
+    const content = (m.content || '').toString().trim();
+    if (!content) continue;
+
+    if (role === 'system') {
+      if (!systemPrompt) {
+        systemPrompt = content;
+      }
+      continue;
+    }
+
+    const label = role === 'assistant' ? 'Assistant' : 'User';
+    promptLines.push(`${label}: ${content}`);
+  }
+
+  return {
+    prompt: promptLines.join('\n'),
+    systemPrompt,
+  };
+}
 
 // ---------- Utils ----------
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -422,6 +514,32 @@ app.post('/recording_complete', (req, res) => {
   response.say('Thank you. Your request is being shared with MedSync doctors. Goodbye.');
   response.hangup();
   res.type('text/xml').send(response.toString());
+});
+
+app.post('/ai/chat', async (req, res) => {
+  try {
+    const { messages, model, max_tokens, temperature, stream, chat_template_kwargs } = req.body;
+
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return res.status(400).json({ error: 'The request body must include a non-empty messages array.' });
+    }
+
+    const ollamaModel = model || OLLAMA_DEFAULT_MODEL;
+
+    const payload = {
+      model: ollamaModel,
+      messages: messages,
+      max_tokens: max_tokens ?? 500,
+      temperature: temperature ?? 0.7,
+      stream: stream ?? false,
+    };
+
+    const responseData = await callOllamaServe(payload);
+    return res.json(responseData);
+  } catch (error) {
+    console.error('/ai/chat error:', error.message || error);
+    return res.status(502).json({ error: error.message || 'Ollama proxy failed' });
+  }
 });
 
 // Handle Twilio recording callback (background)

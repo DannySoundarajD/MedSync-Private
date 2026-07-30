@@ -93,12 +93,17 @@ class AuthProvider with ChangeNotifier {
 
   String _mapError(String code) {
     switch (code) {
-      case 'user-not-found': return 'No account found with this email.';
-      case 'wrong-password': return 'Incorrect password.';
-      case 'email-already-in-use': return 'This email is already registered.';
-      case 'weak-password': return 'Password must be at least 6 characters.';
-      case 'invalid-email': return 'Please enter a valid email address.';
-      default: return 'Something went wrong. Please try again.';
+      case 'user-not-found':
+        return 'No account found with this email.';
+      case 'wrong-password':
+        return 'Incorrect password.';
+      case 'email-already-in-use':
+        return 'This email is already registered.';
+      case 'weak-password':
+        return 'Password must be at least 6 characters.';
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
     }
+    return 'Something went wrong. Please try again.';
   }
 }

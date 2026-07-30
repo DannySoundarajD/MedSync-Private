@@ -43,7 +43,11 @@ class MockHospitalService {
     return _hospitals;
   }
 
-  Future<void> updateHospitalStatus(String hospitalId, {int? bedsChange, bool? docBusy}) async {
+  Future<void> updateHospitalStatus(
+    String hospitalId, {
+    int? bedsChange,
+    bool? docBusy,
+  }) async {
     final index = _hospitals.indexWhere((h) => h.id == hospitalId);
     if (index != -1) {
       // Logic to mutate data for simulation

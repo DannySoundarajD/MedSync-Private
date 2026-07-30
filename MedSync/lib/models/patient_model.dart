@@ -1,4 +1,41 @@
-enum PriorityLevel { Red, Yellow, Green }
+enum PriorityLevel { red, yellow, green }
+
+/// Handles 02-03-2006 (MM-dd-yyyy), 03-02-2006 (dd-MM-yyyy), 2006-03-02 (yyyy-MM-dd)
+DateTime? _parseDob(String raw) {
+  final s = raw.trim();
+  final parts = s.split(RegExp(r'[-/.]'));
+  if (parts.length != 3) return null;
+
+  int? a = int.tryParse(parts[0]);
+  int? b = int.tryParse(parts[1]);
+  int? c = int.tryParse(parts[2]);
+  if (a == null || b == null || c == null) return null;
+
+  int year, month, day;
+  // If first part is 4 digits -> yyyy-MM-dd
+  if (a > 31) {
+    year = a; month = b; day = c;
+  }
+  // If last part is 4 digits -> MM-dd-yyyy or dd-MM-yyyy
+  else if (c > 31) {
+    year = c;
+    // If first > 12, must be dd-MM-yyyy
+    if (a > 12) {
+      day = a; month = b;
+    } else {
+      // Ambiguous: prefer MM-dd-yyyy (US style) as default, user says 02-03-2006 = Mar 2
+      month = a; day = b;
+    }
+  } else {
+    return null;
+  }
+
+  try {
+    return DateTime(year, month, day);
+  } catch (_) {
+    return null;
+  }
+}
 
 class SymptomAnalysisResult {
   final PriorityLevel priority;
@@ -42,12 +79,13 @@ class SymptomAnalysisResult {
   static PriorityLevel _parsePriority(String? p) {
     switch (p?.toLowerCase()) {
       case 'red':
-        return PriorityLevel.Red;
+        return PriorityLevel.red;
       case 'yellow':
-        return PriorityLevel.Yellow;
+        return PriorityLevel.yellow;
       case 'green':
+        return PriorityLevel.green;
       default:
-        return PriorityLevel.Green;
+        return PriorityLevel.green;
     }
   }
 }
@@ -90,15 +128,32 @@ class PatientDetails {
   }
 
   factory PatientDetails.fromJson(Map<String, dynamic> json) {
+    int age = 0;
+    if (json['age'] != null && (json['age'] as int) > 0) {
+      age = json['age'] as int;
+    } else if (json['dob'] != null && (json['dob'] as String).isNotEmpty) {
+      final dob = _parseDob(json['dob'] as String);
+      if (dob != null) {
+        final now = DateTime.now();
+        int calc = now.year - dob.year;
+        if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) {
+          calc--;
+        }
+        age = calc > 0 ? calc : 0;
+      }
+    }
+
     return PatientDetails(
       id: json['id'] ?? '',
       name: json['name'] ?? 'Unknown',
-      age: json['age'] ?? 0,
+      age: age,
       symptoms: json['symptoms'] ?? '',
       history: json['history'] ?? '',
-      analysis: json['analysis'] != null ? SymptomAnalysisResult.fromJson(json['analysis']) : null,
-      registrationTime: json['registrationTime'] != null 
-          ? DateTime.parse(json['registrationTime']) 
+      analysis: json['analysis'] != null
+          ? SymptomAnalysisResult.fromJson(json['analysis'])
+          : null,
+      registrationTime: json['registrationTime'] != null
+          ? DateTime.parse(json['registrationTime'])
           : DateTime.now(),
       tokenId: json['tokenId'],
       assignedHospitalId: json['assignedHospitalId'],

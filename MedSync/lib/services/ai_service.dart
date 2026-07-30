@@ -1,87 +1,204 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
 import '../models/patient_model.dart';
 import '../utils/constants.dart';
 
 class AIService {
-  // Use the LM Studio OpenAI-compatible chat completions endpoint
-  late final String _baseUrl = AppConstants.lmStudioV1ChatCompletions;
-  late final String _defaultModel = AppConstants.defaultAiModel;
+  final String _baseUrl = dotenv.get('AI_PROXY_URL', fallback: 'https://ollama.com/api/generate');
+  final String _backendMode = dotenv.get('AI_BACKEND_MODE', fallback: 'ollama').toLowerCase();
+  final String _defaultModel = dotenv.get('OLLAMA_MODEL', fallback: 'gpt-oss:120b');
+  final String _apiKey = dotenv.get('OLLAMA_API_KEY', fallback: '797f26e5341c4c7b9ae882d30385b491.SL5XmySoWG-Qiho8d_h3CUaX');
 
   Future<String> getRhymingResponse(String input) async {
-    return getAIResponse(input, systemPrompt: "You are a helpful medical assistant. Provide concise and accurate medical pointers.");
+    return getAIResponse(
+      input,
+      systemPrompt:
+          "You are a helpful medical assistant. Provide concise and accurate medical pointers.",
+    );
   }
 
-  Future<String> getChatResponse(List<Map<String, String>> messages, {String systemPrompt = "You are a professional medical assistant."}) async {
-    // History Truncation: Only send the last 10 messages (5 user, 5 AI)
-    var truncated = messages.length > 10 ? messages.sublist(messages.length - 10) : List<Map<String, String>>.from(messages);
+  Future<String> getChatResponse(
+    List<Map<String, String>> messages, {
+    String systemPrompt = "You are a professional medical assistant.",
+  }) async {
+    final sanitized = _sanitizeMessages(messages);
+    final chatMessages = _buildConversationMessages(sanitized, systemPrompt);
 
-    // ── Gemma 3 Compatibility Fix ──────────────────────────────────────────
-    // Gemma 3 does NOT support the "system" role. It requires strictly
-    // alternating user/assistant messages. We fold the system prompt into
-    // the very first user message so the conversation is always valid.
-    // ────────────────────────────────────────────────────────────────────────
-
-    // 1. Ensure the history starts with a 'user' message.
-    while (truncated.isNotEmpty && truncated.first['role'] != 'user') {
-      truncated.removeAt(0);
+    try {
+      // Build prompt from messages for generate endpoint
+      final promptBuilder = StringBuffer();
+      for (final msg in chatMessages) {
+        final roleLabel = msg['role'] == 'system' ? 'System' : (msg['role'] == 'assistant' ? 'Assistant' : 'User');
+        promptBuilder.writeln('$roleLabel: ${msg['content']}');
+      }
+      return await _sendOllamaGenerate(
+        prompt: promptBuilder.toString(),
+        maxTokens: 500,
+        temperature: 0.7,
+      );
+    } catch (e) {
+      debugPrint('AI Chat Error: $e');
+      return
+          'I cannot speak, the server is what I seek. Please ensure Catalyst is properly configured.';
     }
+  }
 
-    // 2. Prepend the system prompt into the first user message.
-    if (truncated.isNotEmpty) {
-      truncated[0] = {
-        'role': 'user',
-        'content': '[SYSTEM CONTEXT: $systemPrompt]\n\n${truncated[0]['content']}',
-      };
-    } else {
-      // Edge case: empty history — wrap the system prompt as a user turn
-      truncated = [{'role': 'user', 'content': '[SYSTEM CONTEXT: $systemPrompt]'}];
-    }
+  List<Map<String, String>> _sanitizeMessages(
+      List<Map<String, String>> messages) {
+    final truncated = messages.length > 10
+        ? messages.sublist(messages.length - 10)
+        : List<Map<String, String>>.from(messages);
 
-    // 3. Enforce strict alternation: user → assistant → user → ...
-    //    Remove any consecutive same-role messages to prevent the jinja error.
-    final List<Map<String, String>> sanitized = [];
+    final sanitized = <Map<String, String>>[];
     for (final msg in truncated) {
       if (sanitized.isEmpty || sanitized.last['role'] != msg['role']) {
         sanitized.add(msg);
       }
     }
+    return sanitized;
+  }
 
-    try {
-      final response = await http.post(
-        Uri.parse(_baseUrl),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          "model": _defaultModel,
-          "messages": sanitized,
-          "max_tokens": 512,
-          "temperature": 0.7,
-        }),
-      ).timeout(const Duration(seconds: 60));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data['choices'] != null && (data['choices'] as List).isNotEmpty) {
-          return data['choices'][0]['message']['content']?.trim() ?? 'The AI is silent.';
-        }
-        if (data['output'] != null && (data['output'] as List).isNotEmpty) {
-          return data['output'][0]['content']?.trim() ?? 'The AI is silent.';
-        }
-        return 'The AI response format is unrecognized.';
-      } else {
-        final errorInfo = jsonDecode(response.body);
-        debugPrint('AI Error Response: ${response.body}');
-        return 'Connection error: ${response.statusCode}. ${errorInfo['error']?['message'] ?? ""}';
+  List<Map<String, String>> _buildConversationMessages(
+    List<Map<String, String>> messages,
+    String systemPrompt,
+  ) {
+    final chatMessages = <Map<String, String>>[
+      {
+        'role': 'system',
+        'content': systemPrompt,
       }
-    } catch (e) {
-      debugPrint('AI Chat Error: $e');
-      return 'I cannot speak, the server is what I seek. Please ensure LM Studio is running.';
+    ];
+
+    for (final msg in messages) {
+      chatMessages.add({
+        'role': msg['role'] ?? 'user',
+        'content': msg['content'] ?? '',
+      });
+    }
+
+    return chatMessages;
+  }
+
+  Future<String> _sendOllamaGenerate({
+    required String prompt,
+    int maxTokens = 500,
+    double temperature = 0.7,
+  }) async {
+    if (_backendMode == 'catalyst') {
+      return _sendCatalystProxy(prompt: prompt, maxTokens: maxTokens, temperature: temperature);
+    }
+
+    final payload = {
+      'model': _defaultModel,
+      'prompt': prompt,
+      'max_tokens': maxTokens,
+      'temperature': temperature,
+      'stream': false,
+    };
+
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $_apiKey',
+    };
+
+    final response = await http
+        .post(
+          Uri.parse(_baseUrl),
+          headers: headers,
+          body: jsonEncode(payload),
+        )
+        .timeout(const Duration(seconds: 60));
+
+    if (response.statusCode == 200) {
+      return _extractOllamaGenerateText(response.body);
+    }
+
+    debugPrint('Ollama Error (${response.statusCode}): ${response.body}');
+    try {
+      final errorData = jsonDecode(response.body);
+      return 'Ollama connection error ${response.statusCode}: ${errorData['error'] ?? response.body}';
+    } catch (_) {
+      return 'Ollama connection error ${response.statusCode}: ${response.body}';
     }
   }
 
-  Future<String> getAIResponse(String input, {String systemPrompt = "You are a professional medical assistant."}) async {
-    return getChatResponse([{"role": "user", "content": input}], systemPrompt: systemPrompt);
+  Future<String> _sendCatalystProxy({
+    required String prompt,
+    required int maxTokens,
+    required double temperature,
+  }) async {
+    final endpoint = dotenv.get('CATALYST_AI_PROXY_URL', fallback: '');
+    if (endpoint.isEmpty) {
+      return 'Catalyst proxy endpoint is not configured.';
+    }
+
+    final payload = {
+      'mode': 'chat',
+      'messages': [
+        {'role': 'user', 'content': prompt},
+      ],
+      'max_tokens': maxTokens,
+      'temperature': temperature,
+    };
+
+    final response = await http
+        .post(
+          Uri.parse(endpoint),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(payload),
+        )
+        .timeout(const Duration(seconds: 60));
+
+    if (response.statusCode == 200) {
+      final body = response.body;
+      try {
+        final decoded = jsonDecode(body);
+        if (decoded is Map<String, dynamic>) {
+          final content = decoded['response'] ?? decoded['message'] ?? decoded['text'];
+          if (content != null) return content.toString();
+        }
+      } catch (_) {}
+      return body;
+    }
+
+    debugPrint('Catalyst proxy error (${response.statusCode}): ${response.body}');
+    return 'Catalyst proxy error ${response.statusCode}: ${response.body}';
+  }
+
+  String _extractOllamaGenerateText(String body) {
+    try {
+      final data = jsonDecode(body);
+      if (data is Map<String, dynamic>) {
+        if (data['response'] != null) return data['response'].toString();
+        if (data['message'] != null) return data['message'].toString();
+        if (data['text'] != null) return data['text'].toString();
+        // Some endpoints return choices like chat
+        if (data['choices'] is List && (data['choices'] as List).isNotEmpty) {
+          final first = (data['choices'] as List).first;
+          if (first is Map<String, dynamic>) {
+            if (first['message'] is Map<String, dynamic>) {
+              return first['message']['content']?.toString() ?? body;
+            }
+            if (first['text'] != null) return first['text'].toString();
+          }
+        }
+      }
+      if (body.trim().isNotEmpty) return body.trim();
+    } catch (_) {
+      if (body.trim().isNotEmpty) return body.trim();
+    }
+    return body;
+  }
+
+  Future<String> getAIResponse(
+    String input, {
+    String systemPrompt = "You are a professional medical assistant.",
+  }) async {
+    return getChatResponse([
+      {"role": "user", "content": input},
+    ], systemPrompt: systemPrompt);
   }
 
   Future<SymptomAnalysisResult> analyzeSymptoms({
@@ -90,7 +207,8 @@ class AIService {
     String history = '',
   }) async {
     final specList = AppConstants.specializations.join(', ');
-    final prompt = '''
+    final prompt =
+        '''
     Analyze these symptoms and return ONLY a JSON object.
     Choose the "specialization" ONLY from this list: [$specList]
     
@@ -107,7 +225,11 @@ class AIService {
     ''';
 
     try {
-      final responseText = await getAIResponse(prompt, systemPrompt: "You are a medical diagnostic assistant. Return ONLY valid JSON.");
+      final responseText = await getAIResponse(
+        prompt,
+        systemPrompt:
+            "You are a medical diagnostic assistant. Return ONLY valid JSON.",
+      );
       final jsonString = _extractJson(responseText);
       final Map<String, dynamic> data = jsonDecode(jsonString);
       return SymptomAnalysisResult.fromJson(data);
@@ -122,7 +244,8 @@ class AIService {
     required String history,
     required int age,
   }) async {
-    final prompt = '''
+    final prompt =
+        '''
     As a medical assistant, suggest a remedy and medicine for this patient.
     PATIENT DATA:
     - Age: $age
@@ -137,7 +260,11 @@ class AIService {
     ''';
 
     try {
-      final responseText = await getAIResponse(prompt, systemPrompt: "You are a medical assistant helping a doctor triage. Return ONLY valid JSON.");
+      final responseText = await getAIResponse(
+        prompt,
+        systemPrompt:
+            "You are a medical assistant helping a doctor triage. Return ONLY valid JSON.",
+      );
       final jsonString = _extractJson(responseText);
       final Map<String, dynamic> data = jsonDecode(jsonString);
       return {
@@ -160,17 +287,20 @@ class AIService {
     bool forceComplete = false,
   }) async {
     final specList = AppConstants.specializations.join(', ');
-    
+
     // Calculate turn count based on number of user messages
     final turnCount = messages.where((m) => m['role'] == 'user').length;
-    
+
     // Truncate messages to last 10 to reduce token count
-    final truncatedMessages = messages.length > 10 ? messages.sublist(messages.length - 10) : messages;
+    final truncatedMessages = messages.length > 10
+        ? messages.sublist(messages.length - 10)
+        : messages;
 
     // Hackathon Optimization: Limit to 3 turns total
     final turnLimit = 3;
 
-    final prompt = '''
+    final prompt =
+        '''
     You are an expert medical triage assistant. Your goal is to help a patient by providing a diagnostic suggestion and connecting them with the right doctor.
 
     CURRENT TURN: $turnCount of $turnLimit ${forceComplete ? '(FINAL TURN - WRAP UP NOW)' : ''}
@@ -204,17 +334,22 @@ class AIService {
     ''';
 
     try {
-      final responseText = await getAIResponse(prompt, systemPrompt: "You are a professional medical triage system. Return ONLY valid JSON.");
+      final responseText = await getAIResponse(
+        prompt,
+        systemPrompt:
+            "You are a professional medical triage system. Return ONLY valid JSON.",
+      );
       final jsonString = _extractJson(responseText);
       return jsonDecode(jsonString);
     } catch (e) {
       debugPrint('Error in triage interaction: $e');
       return {
         "status": "complete",
-        "summary": "Analysis failed due to a server error. Please consult a doctor immediately.",
+        "summary":
+            "Analysis failed due to a server error. Please consult a doctor immediately.",
         "specialization": "General Physician",
         "priority": "Green",
-        "recommendation": "Please consult a general physician."
+        "recommendation": "Please consult a general physician.",
       };
     }
   }
@@ -230,17 +365,20 @@ class AIService {
 
   SymptomAnalysisResult _getFallbackResult(String symptoms) {
     final lowSymptoms = symptoms.toLowerCase();
-    if (lowSymptoms.contains('chest pain') || lowSymptoms.contains('breathing')) {
+    if (lowSymptoms.contains('chest pain') ||
+        lowSymptoms.contains('breathing')) {
       return SymptomAnalysisResult(
-        priority: PriorityLevel.Red,
+        priority: PriorityLevel.red,
         meaning: 'Emergency signs detected',
         recommendation: 'Go to the nearest emergency room immediately.',
         suggestion: 'Hospital',
-        specialization: lowSymptoms.contains('chest') ? 'Cardiologist' : 'General Physician',
+        specialization: lowSymptoms.contains('chest')
+            ? 'Cardiologist'
+            : 'General Physician',
       );
     }
     return SymptomAnalysisResult(
-      priority: PriorityLevel.Green,
+      priority: PriorityLevel.green,
       meaning: 'Mild symptoms',
       recommendation: 'Rest and stay hydrated.',
       suggestion: 'Home care',

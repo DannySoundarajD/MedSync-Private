@@ -3,8 +3,6 @@ import 'package:provider/provider.dart';
 import '../providers/health_provider.dart';
 import '../providers/auth_provider.dart' as local_auth;
 import '../theme/app_theme.dart';
-
-import 'doctor_list_screen.dart';
 import 'triage_chat_screen.dart';
 
 class RegistrationScreen extends StatefulWidget {
@@ -24,19 +22,45 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
+    Future.microtask(() async {
+      if (!mounted) return;
       final auth = Provider.of<local_auth.AuthProvider>(context, listen: false);
       final health = Provider.of<HealthProvider>(context, listen: false);
-      
-      if (auth.currentUser != null) {
-        _nameController.text = auth.currentUser!.name;
+
+      // Load from DB like profile screen
+      await auth.loadUser();
+      await health.loadPatientData();
+
+      if (!mounted) return;
+
+      final user = auth.currentUser;
+      final patient = health.currentPatient;
+
+      if (user != null) {
+        _nameController.text = user.name.isNotEmpty ? user.name : '';
+        // Derive age from DOB if available
+        if (user.dob != null && user.dob!.isNotEmpty) {
+          final parsed = _parseDob(user.dob!);
+          if (parsed != null) {
+            final now = DateTime.now();
+            int calculatedAge = now.year - parsed.year;
+            if (now.month < parsed.month || (now.month == parsed.month && now.day < parsed.day)) {
+              calculatedAge--;
+            }
+            _ageController.text = calculatedAge > 0 ? calculatedAge.toString() : '';
+          }
+        }
+        // Load medical history from user conditions if available
+        if (user.conditions != null && user.conditions!.isNotEmpty && user.conditions!.first.isNotEmpty) {
+          _historyController.text = user.conditions!.join(', ');
+        }
       }
-      
-      if (health.currentPatient != null) {
-        final p = health.currentPatient!;
-        _nameController.text = p.name;
-        _ageController.text = p.age.toString();
-        _historyController.text = p.history;
+
+      // Overwrite with patient DB record if exists (more accurate for age/history)
+      if (patient != null) {
+        if (patient.name.isNotEmpty) _nameController.text = patient.name;
+        if (patient.age > 0) _ageController.text = patient.age.toString();
+        if (patient.history.isNotEmpty) _historyController.text = patient.history;
       }
     });
   }
@@ -51,189 +75,293 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   void _submit() async {
-    if (_formKey.currentState!.validate()) {
-      final auth = Provider.of<local_auth.AuthProvider>(context, listen: false);
-      final health = Provider.of<HealthProvider>(context, listen: false);
-      final user = auth.currentUser;
-      
-      String name = _nameController.text.isEmpty ? (user?.name ?? '') : _nameController.text;
-      int age = 0;
-      if (_ageController.text.isNotEmpty) {
-        age = int.tryParse(_ageController.text) ?? 0;
-      } else if (user?.dob != null) {
-        // Simple age calculation placeholder or just use DOB string
-        age = 0; // For now default to 0 if DOB is complex, or parse if simple
-      }
-      
-      String history = _historyController.text.isEmpty ? (user?.conditions?.join(', ') ?? '') : _historyController.text;
+    if (!_formKey.currentState!.validate()) return;
 
-      await health.registerPatient(
-        name: name,
-        age: age,
-        symptoms: _symptomsController.text,
-        history: history,
-      );
+    final auth = Provider.of<local_auth.AuthProvider>(context, listen: false);
+    final health = Provider.of<HealthProvider>(context, listen: false);
+    final user = auth.currentUser;
 
-      if (mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => TriageChatScreen(
-              initialSymptoms: _symptomsController.text,
-              age: age,
-              history: history,
-            ),
+    final name = _nameController.text.isEmpty ? (user?.name ?? '') : _nameController.text;
+    final age = int.tryParse(_ageController.text) ?? 0;
+    final history = _historyController.text.isEmpty ? (user?.conditions?.join(', ') ?? '') : _historyController.text;
+
+    await health.registerPatient(
+      name: name,
+      age: age,
+      symptoms: _symptomsController.text,
+      history: history,
+    );
+
+    if (mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => TriageChatScreen(
+            initialSymptoms: _symptomsController.text,
+            age: age,
+            history: history,
           ),
-        );
-      }
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final isWide = width >= 720;
+
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              AppTheme.backgroundColor,
-              AppTheme.backgroundColor.withBlue(60),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+      backgroundColor: AppTheme.backgroundColor,
+      body: SafeArea(
+        child: Row(
+          children: [
+            // Left decorative / brand panel on desktop/web
+            if (isWide)
+              Expanded(
+                flex: 1,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppTheme.primaryDark, AppTheme.primaryColor, Color(0xFF1769AA)],
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 60),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Image.asset('assets/logo.png', height: 60, fit: BoxFit.contain),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            'Welcome to\nMedSync',
-                            style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              letterSpacing: -1,
-                            ),
+                        Image.asset('assets/logo.png', height: 100, fit: BoxFit.contain),
+                        const SizedBox(height: 32),
+                        Text(
+                          'Smart Healthcare\nDigital Ecosystem',
+                          style: TextStyle(
+                            fontSize: 36,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                            letterSpacing: -1.5,
+                            height: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'AI-driven symptom analysis, specialist matching, and secure clinical workflows — all from your browser.',
+                          style: TextStyle(
+                            color: Colors.white.withAlpha(180),
+                            fontSize: 16,
+                            height: 1.5,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Register from home and avoid the queue.',
-                      style: TextStyle(color: Colors.white.withAlpha((255 * 0.6).toInt()), fontSize: 16),
+                  ),
+                ),
+              ),
+            // Form area
+            Expanded(
+              flex: isWide ? 1 : 0,
+              child: Container(
+                color: AppTheme.backgroundColor,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: isWide ? 560 : double.infinity,
+                      minHeight: isWide ? MediaQuery.of(context).size.height - 64 : 0,
                     ),
-                    const SizedBox(height: 40),
-                    Consumer2<local_auth.AuthProvider, HealthProvider>(
-                      builder: (context, auth, health, child) {
-                        final user = auth.currentUser;
-                        final hasName = user?.name != null && user!.name.isNotEmpty;
-                        final hasAge = user?.dob != null && user!.dob!.isNotEmpty;
-                        final hasHistory = user?.conditions != null && user!.conditions!.isNotEmpty && !user.conditions!.contains('None');
-                        
-                        return Column(
-                          children: [
-                            if (!hasName) ...[
-                              _buildTextField(
-                                controller: _nameController,
-                                label: 'Full Name',
-                                hint: 'Enter your name',
-                                icon: Icons.person_outline,
-                              ),
-                              const SizedBox(height: 20),
-                            ],
-                            if (!hasAge) ...[
-                              _buildTextField(
-                                controller: _ageController,
-                                label: 'Age / DOB',
-                                hint: 'Your age or DOB',
-                                icon: Icons.cake_outlined,
-                                keyboardType: TextInputType.number,
-                              ),
-                              const SizedBox(height: 20),
-                            ],
-                            _buildTextField(
-                              controller: _symptomsController,
-                              label: 'Current Symptoms',
-                              hint: 'Fever, Cough, Chest Pain...',
-                              icon: Icons.medical_services_outlined,
-                              maxLines: 3,
-                            ),
-                            if (!hasHistory) ...[
-                              const SizedBox(height: 20),
-                              _buildTextField(
-                                controller: _historyController,
-                                label: 'Medical History (Optional)',
-                                hint: 'Diabetes, Hypertension, etc.',
-                                icon: Icons.history,
-                              ),
-                            ],
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 40),
-                    Consumer<HealthProvider>(
-                      builder: (context, provider, child) {
-                        return SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: provider.isLoading ? null : _submit,
-                            child: provider.isLoading
-                                ? const CircularProgressIndicator(color: Colors.white)
-                                : const Text('ANALYZE SYMPTOMS', style: TextStyle(fontWeight: FontWeight.bold)),
-                          ),
-                        );
-                      }
-                    ),
-                  ],
+                    child: isWide
+                        ? Center(child: _buildForm(context))
+                        : _buildForm(context),
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
+  Widget _buildForm(BuildContext context) {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header
+          Row(
+            children: [
+              if (!MediaQuery.of(context).size.width.isNaN && MediaQuery.of(context).size.width < 720)
+                Image.asset('assets/logo.png', height: 48, fit: BoxFit.contain),
+              if (MediaQuery.of(context).size.width < 720) const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Book Appointment',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.textPrimary,
+                        letterSpacing: -0.5,
+                      ) ?? const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Register your symptoms and we will match you with the right specialist.',
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 32),
+
+          // Form fields
+          _buildField(
+            label: 'Full Name',
+            hint: 'Enter your full name',
+            icon: Icons.person_outline_rounded,
+            controller: _nameController,
+            validator: (v) => (v == null || v.isEmpty) ? 'Please enter your name' : null,
+          ),
+          const SizedBox(height: 20),
+          _buildField(
+            label: 'Age',
+            hint: 'Your age',
+            icon: Icons.cake_outlined,
+            controller: _ageController,
+            keyboardType: TextInputType.number,
+            validator: (v) => (v == null || v.isEmpty) ? 'Please enter your age' : null,
+          ),
+          const SizedBox(height: 20),
+          _buildField(
+            label: 'Current Symptoms',
+            hint: 'Fever, cough, chest pain, headache...',
+            icon: Icons.medical_services_outlined,
+            controller: _symptomsController,
+            maxLines: 4,
+            validator: (v) => (v == null || v.isEmpty) ? 'Please describe your symptoms' : null,
+          ),
+          const SizedBox(height: 20),
+          _buildField(
+            label: 'Medical History (Optional)',
+            hint: 'Diabetes, hypertension, previous surgeries...',
+            icon: Icons.history_rounded,
+            controller: _historyController,
+            maxLines: 3,
+          ),
+
+          const SizedBox(height: 36),
+
+          Consumer<HealthProvider>(
+            builder: (context, health, child) {
+              return ElevatedButton(
+                onPressed: health.isLoading ? null : _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  foregroundColor: Colors.white,
+                  elevation: 2,
+                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 0.5),
+                ),
+                child: health.isLoading
+                    ? const SizedBox(
+                        height: 22,
+                        width: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                      )
+                    : const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('ANALYZE SYMPTOMS'),
+                          SizedBox(width: 8),
+                          Icon(Icons.arrow_forward_rounded, size: 20),
+                        ],
+                      ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildField({
     required String label,
     required String hint,
     required IconData icon,
+    required TextEditingController controller,
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
+    String? Function(String?)? validator,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.indigoAccent),
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: AppTheme.textPrimary,
+            fontSize: 14,
+          ),
         ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          validator: (value) => (value == null || value.isEmpty) ? 'Please enter this field' : null,
+          validator: validator,
           decoration: InputDecoration(
+            filled: true,
+            fillColor: Colors.white,
             hintText: hint,
-            prefixIcon: Icon(icon, color: Colors.white.withValues(alpha: 0.5)),
+            prefixIcon: Icon(icon, color: AppTheme.primaryColor),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.borderColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.borderColor),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.primaryColor, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.errorColor),
+            ),
           ),
         ),
       ],
     );
   }
+}
+
+DateTime? _parseDob(String raw) {
+  final s = raw.trim();
+  final parts = s.split(RegExp(r'[-/.]'));
+  if (parts.length != 3) return null;
+  int? a = int.tryParse(parts[0]);
+  int? b = int.tryParse(parts[1]);
+  int? c = int.tryParse(parts[2]);
+  if (a == null || b == null || c == null) return null;
+  int year, month, day;
+  if (a > 31) {
+    year = a; month = b; day = c;
+  } else if (c > 31) {
+    year = c;
+    if (a > 12) { day = a; month = b; } else { month = a; day = b; }
+  } else {
+    return null;
+  }
+  try { return DateTime(year, month, day); } catch (_) { return null; }
 }

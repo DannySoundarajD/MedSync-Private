@@ -16,14 +16,14 @@ class AuditService {
     try {
       final user = FirebaseAuth.instance.currentUser;
       await _db.collection('audit_logs').add({
-        'userId':     user?.uid ?? 'unknown',
-        'userEmail':  user?.email ?? 'unknown',
-        'action':     action,     // e.g. 'viewed', 'created', 'updated', 'deleted'
-        'resource':   resource,   // e.g. 'medical_records', 'slots', 'resources'
+        'userId': user?.uid ?? 'unknown',
+        'userEmail': user?.email ?? 'unknown',
+        'action': action, // e.g. 'viewed', 'created', 'updated', 'deleted'
+        'resource': resource, // e.g. 'medical_records', 'slots', 'resources'
         'resourceId': resourceId,
-        'patientId':  patientId,
-        'timestamp':  FieldValue.serverTimestamp(),
-        'extra':      extra ?? {},
+        'patientId': patientId,
+        'timestamp': FieldValue.serverTimestamp(),
+        'extra': extra ?? {},
       });
     } catch (_) {
       // Audit failures must never crash the app, but should be silent-failed

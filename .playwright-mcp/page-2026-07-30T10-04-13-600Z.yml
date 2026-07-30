@@ -1,0 +1,41 @@
+- generic [ref=f5e3]:
+  - generic [ref=f5e4]:
+    - generic [ref=f5e5]:
+      - generic [ref=f5e6]: MedSync
+      - heading "Join thousands in better healthcare" [level=1] [ref=f5e7]
+      - generic [ref=f5e8]:
+        - generic [ref=f5e13]:
+          - heading "Patient-Centered Care" [level=4] [ref=f5e14]
+          - paragraph [ref=f5e15]: Manage your health journey in one place
+        - generic [ref=f5e20]:
+          - heading "Secure & Private" [level=4] [ref=f5e21]
+          - paragraph [ref=f5e22]: HIPAA-compliant data protection
+        - generic [ref=f5e28]:
+          - heading "24/7 Access" [level=4] [ref=f5e29]
+          - paragraph [ref=f5e30]: Connect with healthcare anytime, anywhere
+    - generic [ref=f5e31]: © 2026 MedSync. HIPAA Compliant.
+  - generic [ref=f5e33]:
+    - generic [ref=f5e34]:
+      - heading "Create Account" [level=2] [ref=f5e35]
+      - paragraph [ref=f5e36]: Get started with MedSync today
+    - generic [ref=f5e37]:
+      - generic [ref=f5e38]:
+        - generic [ref=f5e39]: Full Name
+        - textbox "Full Name" [ref=f5e40]:
+          - /placeholder: John Doe
+      - generic [ref=f5e41]:
+        - generic [ref=f5e42]: Email Address
+        - textbox "Email Address" [ref=f5e43]:
+          - /placeholder: you@example.com
+      - generic [ref=f5e44]:
+        - generic [ref=f5e45]: Password
+        - textbox "Password" [ref=f5e46]:
+          - /placeholder: Create a secure password
+      - generic [ref=f5e47]:
+        - generic [ref=f5e48]: "I am a:"
+        - combobox "I am a:" [ref=f5e49]:
+          - option "Patient" [selected]
+          - option "Doctor"
+          - option "Hospital Administrator"
+      - button "Creating account..." [disabled] [ref=f5e50]
+    - paragraph [ref=f5e52]: Already have an account? Sign in
