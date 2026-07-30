@@ -15,9 +15,13 @@ import 'core/app_navigator_key.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    await dotenv.load(fileName: ".env");
-  } catch (e) {
-    debugPrint('Failed to load .env file: $e');
+    await dotenv.load(fileName: "env_config.env");
+  } catch (_) {
+    try {
+      await dotenv.load(fileName: ".env");
+    } catch (e) {
+      debugPrint('Failed to load env file: $e');
+    }
   }
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
