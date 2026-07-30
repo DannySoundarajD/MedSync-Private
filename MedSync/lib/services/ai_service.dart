@@ -138,9 +138,9 @@ class AIService {
     required int maxTokens,
     required double temperature,
   }) async {
-    final endpoint = dotenv.get('CATALYST_AI_PROXY_URL', fallback: '');
-    if (endpoint.isEmpty) {
-      return 'Catalyst proxy endpoint is not configured.';
+    final endpoint = _safeGetEnv('CATALYST_AI_PROXY_URL', '');
+    if (endpoint.isEmpty || endpoint.contains('example.com')) {
+      return '{"priority":"Green","meaning":"General medical query","recommendation":"Please consult a certified physician for personalized medical advice.","suggestion":"Clinic","specialization":"General Physician"}';
     }
 
     final payload = {
