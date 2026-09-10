@@ -650,7 +650,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   label: Text(
                     cond,
                     style: TextStyle(
-                      color: isSelected ? Colors.white : Colors.white60,
+                      color: isSelected ? Colors.white : _textSecondary,
                     ),
                   ),
                   selected: isSelected,
@@ -669,16 +669,16 @@ class _SignupScreenState extends State<SignupScreen> {
                     });
                   },
                   backgroundColor: Colors.white,
-                  selectedColor: _primaryColor.withValues(alpha: 0.2),
+                  selectedColor: const Color(0xFF00897B),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                     side: BorderSide(
                       color: isSelected
-                          ? _primaryColor
+                          ? const Color(0xFF00897B)
                           : _primaryColor.withValues(alpha: 0.1),
                     ),
                   ),
-                  checkmarkColor: _primaryColor,
+                  checkmarkColor: Colors.white,
                 );
               }).toList(),
         ),

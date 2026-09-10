@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart' as local_auth;
 import '../models/user_model.dart';
 import '../theme/app_theme.dart';
@@ -192,12 +193,12 @@ class _MainShellState extends State<MainShell> {
                         color: AppTheme.lavLightTextTertiary,
                         size: 24,
                       ),
-                      selectedLabelTextStyle: TextStyle(
+                      selectedLabelTextStyle: GoogleFonts.manrope(
                         color: roleAccent,
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),
-                      unselectedLabelTextStyle: TextStyle(
+                      unselectedLabelTextStyle: GoogleFonts.manrope(
                         color: AppTheme.lavLightTextTertiary,
                         fontSize: 12,
                       ),
@@ -229,51 +230,149 @@ class _MainShellState extends State<MainShell> {
 
         return Scaffold(
           body: IndexedStack(index: _currentIndex, children: pages),
-          bottomNavigationBar: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: const Border(
-                top: BorderSide(color: AppTheme.borderColor),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.primaryDark.withValues(alpha: 0.06),
-                  blurRadius: 18,
-                  offset: const Offset(0, -3),
-                ),
-              ],
-            ),
-            child: BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: (i) => setState(() => _currentIndex = i),
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              selectedItemColor: roleAccent,
-              unselectedItemColor: AppTheme.lavLightTextTertiary,
-              type: BottomNavigationBarType.fixed,
-              selectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-              unselectedLabelStyle: const TextStyle(fontSize: 12),
-              items: navItems
-                  .map(
-                    (item) => BottomNavigationBarItem(
-                      icon: Icon(item.icon),
-                      activeIcon: Icon(item.activeIcon),
-                      label: item.label,
+          extendBody: user?.role == UserRole.patient ? true : false,
+          bottomNavigationBar: user?.role == UserRole.patient
+              ? SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      left: 16,
+                      right: 16,
+                      bottom: 8,
                     ),
-                  )
-                  .toList(),
-            ),
-          ),
+                    child: Container(
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF5B3FA0).withValues(alpha: 0.15),
+                            blurRadius: 24,
+                            offset: const Offset(0, -4),
+                            spreadRadius: 0,
+                          ),
+                          BoxShadow(
+                            color: const Color(0xFF5B3FA0).withValues(alpha: 0.08),
+                            blurRadius: 12,
+                            offset: const Offset(0, 2),
+                            spreadRadius: 0,
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: List.generate(
+                            navItems.length,
+                            (index) {
+                              final item = navItems[index];
+                              final isSelected = _currentIndex == index;
+                              return Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() => _currentIndex = index),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 6),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isSelected
+                                                ? roleAccent.withValues(alpha: 0.12)
+                                                : Colors.transparent,
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                          child: Icon(
+                                            isSelected ? item.activeIcon : item.icon,
+                                            color: isSelected
+                                                ? roleAccent
+                                                : const Color(0xFF8D80AC),
+                                            size: 24,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          item.label,
+                                          style: GoogleFonts.manrope(
+                                            color: isSelected
+                                                ? roleAccent
+                                                : const Color(0xFF8D80AC),
+                                            fontSize: 11,
+                                            fontWeight: isSelected
+                                                ? FontWeight.bold
+                                                : FontWeight.normal,
+                                            height: 1.1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              : Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border(
+                      top: BorderSide(
+                        color: AppTheme.borderColor,
+                      ),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryDark.withValues(alpha: 0.06),
+                        blurRadius: 18,
+                        offset: const Offset(0, -3),
+                      ),
+                    ],
+                  ),
+                  child: BottomNavigationBar(
+                    currentIndex: _currentIndex,
+                    onTap: (i) => setState(() => _currentIndex = i),
+                    backgroundColor: Colors.transparent,
+                    elevation: 0,
+                    selectedItemColor: roleAccent,
+                    unselectedItemColor: AppTheme.lavLightTextTertiary,
+                    type: BottomNavigationBarType.fixed,
+                    selectedLabelStyle: GoogleFonts.manrope(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                    unselectedLabelStyle: GoogleFonts.manrope(fontSize: 12),
+                    items: navItems
+                        .map(
+                          (item) => BottomNavigationBarItem(
+                            icon: Icon(item.icon),
+                            activeIcon: Icon(item.activeIcon),
+                            label: item.label,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
         );
       },
     );
   }
 
-  Widget _patientDashboardPage(MedSyncUser? user) =>
-      const PatientDashboardScreen();
+  Widget _patientDashboardPage(MedSyncUser? user) => PatientDashboardScreen(
+        onNavigateToProfile: () {
+          setState(() => _currentIndex = 2);
+        },
+      );
 
   Widget _doctorDashboardPage(MedSyncUser? user) =>
       const DoctorDashboardScreen();
@@ -320,7 +419,7 @@ class _MainShellState extends State<MainShell> {
         return const Color(0xFF00897B);
       case UserRole.patient:
       case null:
-        return AppTheme.primaryColor;
+        return const Color(0xFF5B3FA0); // Patient Lavender
     }
   }
 

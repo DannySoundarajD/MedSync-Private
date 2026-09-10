@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/health_provider.dart';
 import '../providers/auth_provider.dart' as local_auth;
-import '../theme/app_theme.dart';
 import 'triage_chat_screen.dart';
 
+import 'package:google_fonts/google_fonts.dart';
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({super.key});
 
@@ -18,6 +18,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _ageController = TextEditingController();
   final _symptomsController = TextEditingController();
   final _historyController = TextEditingController();
+
+  // Patient Lavender Palette (matches PatientProfileScreen and PatientDashboard)
+  static const Color _lavenderDeep = Color(0xFF5B3FA0);
+  static const Color _lavenderMid = Color(0xFF7355B8);
+  static const Color _lavenderLight = Color(0xFFC4B8E3);
+  static const Color _lavenderPale = Color(0xFFEDE8F7);
+  static const Color _lavenderBg = Color(0xFFF3F0FA);
+  static const Color _textPrimary = Color(0xFF1E1640);
+  static const Color _textSecondary = Color(0xFF4A3D6E);
+  static const Color _textTertiary = Color(0xFF8D80AC);
+  static const Color _cardBorder = Color(0xFFDDD5F0);
+  static const Color _white = Colors.white;
 
   @override
   void initState() {
@@ -112,7 +124,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     final isWide = width >= 720;
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundColor,
+      backgroundColor: _lavenderBg,
       body: SafeArea(
         child: Row(
           children: [
@@ -125,7 +137,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
-                      colors: [AppTheme.primaryDark, AppTheme.primaryColor, Color(0xFF1769AA)],
+                      colors: [Color(0xFF4A2E8F), Color(0xFF5B3FA0), Color(0xFF7355B8)],
                     ),
                   ),
                   child: Padding(
@@ -135,10 +147,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Image.asset('assets/logo.png', height: 100, fit: BoxFit.contain),
-                        const SizedBox(height: 32),
+                        SizedBox(height: 32),
                         Text(
                           'Smart Healthcare\nDigital Ecosystem',
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             fontSize: 36,
                             fontWeight: FontWeight.w900,
                             color: Colors.white,
@@ -146,10 +158,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                             height: 1.1,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16),
                         Text(
                           'AI-driven symptom analysis, specialist matching, and secure clinical workflows — all from your browser.',
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             color: Colors.white.withAlpha(180),
                             fontSize: 16,
                             height: 1.5,
@@ -162,19 +174,21 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               ),
             // Form area
             Expanded(
-              flex: isWide ? 1 : 0,
+              flex: isWide ? 1 : 1,
               child: Container(
-                color: AppTheme.backgroundColor,
+                color: _lavenderBg,
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: isWide ? 560 : double.infinity,
-                      minHeight: isWide ? MediaQuery.of(context).size.height - 64 : 0,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: isWide ? 560 : double.infinity,
+                        minHeight: isWide ? MediaQuery.of(context).size.height - 64 : 0,
+                      ),
+                      child: isWide
+                          ? Center(child: _buildForm(context))
+                          : _buildForm(context),
                     ),
-                    child: isWide
-                        ? Center(child: _buildForm(context))
-                        : _buildForm(context),
                   ),
                 ),
               ),
@@ -196,24 +210,25 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             children: [
               if (!MediaQuery.of(context).size.width.isNaN && MediaQuery.of(context).size.width < 720)
                 Image.asset('assets/logo.png', height: 48, fit: BoxFit.contain),
-              if (MediaQuery.of(context).size.width < 720) const SizedBox(width: 12),
+              if (MediaQuery.of(context).size.width < 720) SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Book Appointment',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.textPrimary,
-                        letterSpacing: -0.5,
-                      ) ?? const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                  style: GoogleFonts.manrope(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    color: _textPrimary,
+                    letterSpacing: -0.5,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             'Register your symptoms and we will match you with the right specialist.',
-            style: TextStyle(
-              color: AppTheme.textSecondary,
+            style: GoogleFonts.manrope(
+              color: _textSecondary,
               fontSize: 14,
               height: 1.4,
             ),
@@ -255,34 +270,59 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             maxLines: 3,
           ),
 
-          const SizedBox(height: 36),
+          SizedBox(height: 36),
 
           Consumer<HealthProvider>(
             builder: (context, health, child) {
-              return ElevatedButton(
-                onPressed: health.isLoading ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: Colors.white,
-                  elevation: 2,
-                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 0.5),
+              return Container(
+                width: double.infinity,
+                height: 56,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF5B3FA0), Color(0xFF7355B8)],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _lavenderDeep.withValues(alpha: 0.35),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
-                child: health.isLoading
-                    ? const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                      )
-                    : const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('ANALYZE SYMPTOMS'),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward_rounded, size: 20),
-                        ],
-                      ),
+                child: ElevatedButton(
+                  onPressed: health.isLoading ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    disabledBackgroundColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: health.isLoading
+                      ? SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'ANALYZE SYMPTOMS',
+                              style: GoogleFonts.manrope(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                                letterSpacing: 0.5,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward_rounded, size: 20, color: Colors.white),
+                          ],
+                        ),
+                ),
               );
             },
           ),
@@ -305,9 +345,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.manrope(
             fontWeight: FontWeight.w600,
-            color: AppTheme.textPrimary,
+            color: _textPrimary,
             fontSize: 14,
           ),
         ),
@@ -321,23 +361,23 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             filled: true,
             fillColor: Colors.white,
             hintText: hint,
-            prefixIcon: Icon(icon, color: AppTheme.primaryColor),
+            prefixIcon: Icon(icon, color: _lavenderDeep),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.borderColor),
+              borderSide: BorderSide(color: _cardBorder),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.borderColor),
+              borderSide: BorderSide(color: _cardBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.primaryColor, width: 1.5),
+              borderSide: const BorderSide(color: Color(0xFF5B3FA0), width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.errorColor),
+              borderSide: BorderSide(color: Colors.redAccent),
             ),
           ),
         ),
@@ -365,3 +405,7 @@ DateTime? _parseDob(String raw) {
   }
   try { return DateTime(year, month, day); } catch (_) { return null; }
 }
+
+
+
+

@@ -3,9 +3,9 @@ import 'package:provider/provider.dart';
 import '../providers/health_provider.dart';
 import '../services/ai_service.dart';
 import '../models/patient_model.dart';
-import '../theme/app_theme.dart';
 import 'doctor_list_screen.dart';
 
+import 'package:google_fonts/google_fonts.dart';
 class TriageChatScreen extends StatefulWidget {
   final String initialSymptoms;
   final int age;
@@ -30,6 +30,18 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
   bool _isLoading = false;
   bool _isComplete = false;
   SymptomAnalysisResult? _finalAnalysis;
+
+  // Patient Lavender Palette (matches PatientProfileScreen and PatientDashboard)
+  static const Color _lavenderDeep = Color(0xFF5B3FA0);
+  static const Color _lavenderMid = Color(0xFF7355B8);
+  static const Color _lavenderLight = Color(0xFFC4B8E3);
+  static const Color _lavenderPale = Color(0xFFEDE8F7);
+  static const Color _lavenderBg = Color(0xFFF3F0FA);
+  static const Color _textPrimary = Color(0xFF1E1640);
+  static const Color _textSecondary = Color(0xFF4A3D6E);
+  static const Color _textTertiary = Color(0xFF8D80AC);
+  static const Color _cardBorder = Color(0xFFDDD5F0);
+  static const Color _white = Colors.white;
 
   @override
   void initState() {
@@ -141,42 +153,166 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top;
+    
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'AI Triage Assistant',
-          style: TextStyle(
-            color: AppTheme.lavLightText,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 1,
-        iconTheme: const IconThemeData(color: AppTheme.lavLightText),
-        actions: [
-          if (!_isComplete)
-            TextButton.icon(
-              onPressed: _isLoading ? null : _skipAndAnalyze,
-              icon: const Icon(
-                Icons.bolt,
-                color: AppTheme.lavLightPrimary,
-                size: 20,
-              ),
-              label: const Text(
-                'SKIP & ANALYZE',
-                style: TextStyle(
-                  color: AppTheme.lavLightPrimary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      backgroundColor: AppTheme.lavLightBg,
+      backgroundColor: _lavenderBg,
       body: Column(
         children: [
+          // ── Enhanced Sticky Header ──────────────────────────────────────
+          Container(
+            padding: EdgeInsets.only(
+              top: topPadding + 12,
+              bottom: 18,
+              left: 20,
+              right: 20,
+            ),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFF4A2E8F),
+                  Color(0xFF5B3FA0),
+                  Color(0xFF7355B8),
+                ],
+              ),
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(28),
+                bottomRight: Radius.circular(28),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF4A2E8F).withValues(alpha: 0.25),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                // Top Row: Back Button + Title
+                Row(
+                  children: [
+                    InkWell(
+                      onTap: () => Navigator.pop(context),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: _white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _white.withValues(alpha: 0.1),
+                            width: 1,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: _white,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: _white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(
+                                  Icons.psychology_rounded,
+                                  color: _white,
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                'AI Triage Assistant',
+                                style: GoogleFonts.manrope(
+                                  color: _white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'AI-powered symptom analysis & specialist matching',
+                            style: GoogleFonts.manrope(
+                              color: _white.withValues(alpha: 0.75),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              letterSpacing: 0.1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                
+                // Action Button Row
+                if (!_isComplete) ...[
+                  const SizedBox(height: 14),
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: _isLoading ? null : _skipAndAnalyze,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _white.withValues(alpha: _isLoading ? 0.05 : 0.15),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _white.withValues(alpha: _isLoading ? 0.1 : 0.2),
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.bolt_rounded,
+                              color: _white.withValues(alpha: _isLoading ? 0.5 : 1.0),
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'SKIP & ANALYZE NOW',
+                              style: GoogleFonts.manrope(
+                                color: _white.withValues(alpha: _isLoading ? 0.5 : 1.0),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          // ── Chat Content ────────────────────────────────────────────────
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
@@ -268,15 +404,16 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.lavLightPrimary,
+                    backgroundColor: _lavenderDeep,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
                     elevation: 5,
+                    shadowColor: _lavenderDeep.withValues(alpha: 0.35),
                   ),
                   child: _isSaving
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
@@ -284,9 +421,9 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
                             strokeWidth: 2,
                           ),
                         )
-                      : const Text(
+                      : Text(
                           'CONTINUE TO DOCTOR SELECTION',
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                          style: GoogleFonts.manrope(fontWeight: FontWeight.bold, color: Colors.white),
                         ),
                 ),
               ),
@@ -308,14 +445,14 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
           maxWidth: MediaQuery.of(context).size.width * 0.75,
         ),
         decoration: BoxDecoration(
-          color: isUser ? AppTheme.lavLightPrimary : Colors.white,
+          color: isUser ? _lavenderDeep : Colors.white,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
             bottomLeft: Radius.circular(isUser ? 20 : 0),
             bottomRight: Radius.circular(isUser ? 0 : 20),
           ),
-          border: isUser ? null : Border.all(color: AppTheme.lavLightBorder),
+          border: isUser ? null : Border.all(color: _cardBorder),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
@@ -326,8 +463,8 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
         ),
         child: Text(
           text,
-          style: TextStyle(
-            color: isUser ? Colors.white : AppTheme.lavLightText,
+          style: GoogleFonts.manrope(
+            color: isUser ? Colors.white : _textPrimary,
             fontSize: 15,
           ),
         ),
@@ -348,14 +485,14 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
             topRight: Radius.circular(20),
             bottomRight: Radius.circular(20),
           ),
-          border: Border.all(color: AppTheme.lavLightBorder),
+          border: Border.all(color: _cardBorder),
         ),
         child: const SizedBox(
           width: 20,
           height: 20,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppTheme.lavLightPrimary,
+            color: _lavenderDeep,
           ),
         ),
       ),
@@ -367,18 +504,18 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: AppTheme.lavLightBorder)),
+        border: Border(top: BorderSide(color: _cardBorder)),
       ),
       child: Row(
         children: [
           Expanded(
             child: TextField(
               controller: _controller,
-              style: const TextStyle(color: AppTheme.lavLightText),
+              style: GoogleFonts.manrope(color: _textPrimary),
               decoration: InputDecoration(
                 hintText: 'Type your answer here...',
-                hintStyle: TextStyle(color: AppTheme.lavLightTextLow),
-                fillColor: AppTheme.lavLightMid.withValues(alpha: 0.05),
+                hintStyle: GoogleFonts.manrope(color: _textTertiary),
+                fillColor: _lavenderPale.withValues(alpha: 0.05),
                 filled: true,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
@@ -394,7 +531,7 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
           ),
           const SizedBox(width: 12),
           CircleAvatar(
-            backgroundColor: AppTheme.lavLightPrimary,
+            backgroundColor: _lavenderDeep,
             child: IconButton(
               icon: const Icon(Icons.send_rounded, color: Colors.white),
               onPressed: _sendMessage,
@@ -405,3 +542,7 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
     );
   }
 }
+
+
+
+

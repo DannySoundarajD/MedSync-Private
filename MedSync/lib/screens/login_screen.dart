@@ -161,8 +161,6 @@ class _LoginScreenState extends State<LoginScreen>
                               // ── Logo ──────────────────────────────────────
                               _buildLogo(),
                               const SizedBox(height: 22),
-                              _buildAppNotice(),
-                              const SizedBox(height: 22),
                               // ── Form Card ─────────────────────────────────
                               _buildFormCard(),
                               const SizedBox(height: 28),
@@ -268,86 +266,6 @@ class _LoginScreenState extends State<LoginScreen>
           ),
         ),
       ],
-    );
-  }
-
-  // ─── App Notice ────────────────────────────────────────────────────────
-  Widget _buildAppNotice() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.amber.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.35)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 28,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: Colors.amber.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.warning_amber_rounded,
-                  color: Colors.amber,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Text(
-                  'Important App Notice',
-                  style: TextStyle(
-                    color: _Palette.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'MedSync is a mobile-first healthcare application that is currently also available as a web app. Patients can book appointments or share medical concerns by calling +1 504-688-7165. Those details are routed to the appropriate doctor based on specialization and clinical need.',
-            style: TextStyle(
-              color: _Palette.white90,
-              fontSize: 13,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'AI triage is part of the product workflow. An initial QuickML Qwen integration was attempted, but URL response issues led to the current cloud Ollama Gemma 4 setup. The app uses Firebase instead of Catalyst DataStore because the project is still under active development and the data platform was migrated accordingly.',
-            style: TextStyle(
-              color: _Palette.white90,
-              fontSize: 13,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'The move from a mobile app to a web-based experience was made based on guidance from Vignesh, Principal Development Advisor at Catalyst.',
-            style: TextStyle(
-              color: _Palette.white90,
-              fontSize: 13,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

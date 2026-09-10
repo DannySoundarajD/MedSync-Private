@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../providers/health_provider.dart';
 import '../theme/app_theme.dart';
 
+import 'package:google_fonts/google_fonts.dart';
 class SlotBookingScreen extends StatefulWidget {
   final Map<String, dynamic> doctor;
   final String? hospitalId;
@@ -44,9 +45,9 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Select Slot',
-          style: TextStyle(
+          style: GoogleFonts.manrope(
             color: AppTheme.lavLightText,
             fontWeight: FontWeight.bold,
           ),
@@ -73,14 +74,14 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                   ),
                   child: Text(
                     widget.doctor['name'][0],
-                    style: const TextStyle(
+                    style: GoogleFonts.manrope(
                       fontSize: 24,
                       color: AppTheme.lavLightPrimary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                SizedBox(width: 16),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -88,7 +89,7 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                       widget.doctor['name'].toString().startsWith('Dr.')
                           ? widget.doctor['name']
                           : 'Dr. ${widget.doctor['name']}',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.lavLightText,
@@ -96,7 +97,7 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                     ),
                     Text(
                       widget.doctor['specialization'],
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: AppTheme.lavLightTextSecondary.withValues(
                           alpha: 0.7,
                         ),
@@ -106,10 +107,10 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 40),
-            const Text(
+            SizedBox(height: 40),
+            Text(
               'Available Slots',
-              style: TextStyle(
+              style: GoogleFonts.manrope(
                 color: AppTheme.lavLightText,
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
@@ -160,10 +161,10 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                             size: 48,
                             color: AppTheme.lavLightMid.withValues(alpha: 0.3),
                           ),
-                          const SizedBox(height: 16),
-                          const Text(
+                          SizedBox(height: 16),
+                          Text(
                             'No matching slots found.',
-                            style: TextStyle(
+                            style: GoogleFonts.manrope(
                               color: AppTheme.lavLightTextTertiary,
                               fontSize: 16,
                             ),
@@ -232,7 +233,7 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                             children: [
                               Text(
                                 '${DateFormat('hh:mm a').format(DateTime.parse(slotData['startTime'] ?? slotData['dateTime']))} - ${DateFormat('hh:mm a').format(DateTime.parse(slotData['endTime'] ?? slotData['dateTime']))}',
-                                style: TextStyle(
+                                style: GoogleFonts.manrope(
                                   color: isSelected
                                       ? Colors.white
                                       : AppTheme.lavLightText,
@@ -244,7 +245,7 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                               ),
                               Text(
                                 '${(slotData['totalCapacity'] ?? 0) - (slotData['bookedCount'] ?? 0)} Seats Left',
-                                style: TextStyle(
+                                style: GoogleFonts.manrope(
                                   color: isSelected
                                       ? Colors.white.withValues(alpha: 0.9)
                                       : AppTheme.lavLightPrimary,
@@ -320,9 +321,9 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
                 ),
                 child: health.isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
-                    : const Text(
+                    : Text(
                         'CONFIRM BOOKING',
-                        style: TextStyle(
+                        style: GoogleFonts.manrope(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -374,15 +375,15 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
             },
           ),
           if (_dateFilter != null || _timeFilter != null) ...[
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             TextButton(
               onPressed: () => setState(() {
                 _dateFilter = null;
                 _timeFilter = null;
               }),
-              child: const Text(
+              child: Text(
                 'Reset',
-                style: TextStyle(color: Colors.redAccent, fontSize: 12),
+                style: GoogleFonts.manrope(color: Colors.redAccent, fontSize: 12),
               ),
             ),
           ],
@@ -419,10 +420,10 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
               size: 14,
               color: isActive ? Colors.white : AppTheme.lavLightPrimary,
             ),
-            const SizedBox(width: 6),
+            SizedBox(width: 6),
             Text(
               label,
-              style: TextStyle(
+              style: GoogleFonts.manrope(
                 color: isActive ? Colors.white : AppTheme.lavLightText,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -434,3 +435,7 @@ class _SlotBookingScreenState extends State<SlotBookingScreen> {
     );
   }
 }
+
+
+
+

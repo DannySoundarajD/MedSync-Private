@@ -5,6 +5,7 @@ import '../providers/health_provider.dart';
 import '../theme/app_theme.dart';
 import 'doctor_dashboard_screen.dart';
 
+import 'package:google_fonts/google_fonts.dart';
 class TokenConfirmationScreen extends StatelessWidget {
   const TokenConfirmationScreen({super.key});
 
@@ -15,7 +16,7 @@ class TokenConfirmationScreen extends StatelessWidget {
         builder: (context, provider, child) {
           final patient = provider.currentPatient;
           if (patient == null || patient.assignedHospitalId == null) {
-            return const Center(child: Text('No token generated.'));
+            return Center(child: Text('No token generated.'));
           }
 
           final hospital = provider.hospitals.firstWhere(
@@ -42,21 +43,21 @@ class TokenConfirmationScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(24.0),
                 child: Column(
                   children: [
-                    const SizedBox(height: 40),
+                    SizedBox(height: 40),
                     const Icon(
                       Icons.check_circle_rounded,
                       size: 80,
                       color: AppTheme.accentColor,
                     ),
-                    const SizedBox(height: 24),
-                    const Text(
+                    SizedBox(height: 24),
+                    Text(
                       'Registration Successful!',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 40),
+                    SizedBox(height: 40),
                     _buildTokenCard(
                       context,
                       patient.tokenId!,
@@ -73,17 +74,17 @@ class TokenConfirmationScreen extends StatelessWidget {
                             Icons.info_outline,
                             color: Colors.blueAccent,
                           ),
-                          const SizedBox(width: 12),
-                          const Expanded(
+                          SizedBox(width: 12),
+                          Expanded(
                             child: Text(
                               'Please arrive 10 minutes before your slot. No need to stand in line!',
-                              style: TextStyle(fontSize: 13),
+                              style: GoogleFonts.manrope(fontSize: 13),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
@@ -96,7 +97,7 @@ class TokenConfirmationScreen extends StatelessWidget {
                         child: const Text('BACK TO HOME'),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     TextButton(
                       onPressed: () => Navigator.push(
                         context,
@@ -104,9 +105,9 @@ class TokenConfirmationScreen extends StatelessWidget {
                           builder: (context) => const DoctorDashboardScreen(),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'ACCESS DOCTOR DASHBOARD (Demo)',
-                        style: TextStyle(color: Colors.indigoAccent),
+                        style: GoogleFonts.manrope(color: Colors.indigoAccent),
                       ),
                     ),
                   ],
@@ -142,41 +143,41 @@ class TokenConfirmationScreen extends StatelessWidget {
         children: [
           Text(
             'DIGITAL TOKEN',
-            style: TextStyle(
+            style: GoogleFonts.manrope(
               color: Colors.black.withAlpha((255 * 0.5).toInt()),
               fontWeight: FontWeight.bold,
               letterSpacing: 2,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             tokenId,
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               color: AppTheme.backgroundColor,
               fontSize: 40,
               fontWeight: FontWeight.w900,
               letterSpacing: 4,
             ),
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: 24),
           const Divider(color: Colors.black12, thickness: 1),
-          const SizedBox(height: 24),
+          SizedBox(height: 24),
           Text(
             'Your turn:',
-            style: TextStyle(color: Colors.black.withValues(alpha: 0.5)),
+            style: GoogleFonts.manrope(color: Colors.black.withValues(alpha: 0.5)),
           ),
           Text(
             DateFormat('hh:mm a').format(time),
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               color: Colors.black,
               fontSize: 32,
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Text(
             hospitalName,
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               color: AppTheme.primaryColor,
               fontWeight: FontWeight.w600,
             ),
@@ -186,3 +187,7 @@ class TokenConfirmationScreen extends StatelessWidget {
     );
   }
 }
+
+
+
+

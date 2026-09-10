@@ -2,17 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../providers/health_provider.dart';
 import '../providers/auth_provider.dart' as local_auth;
 import 'registration_screen.dart';
 import 'token_confirmation_screen.dart';
 import 'chat_screen.dart';
 import 'slot_booking_screen.dart';
+import 'profile_screen.dart';
+import 'main_shell.dart';
 import '../services/pdf_service.dart';
 import '../theme/app_theme.dart';
 
 class PatientDashboardScreen extends StatelessWidget {
-  const PatientDashboardScreen({super.key});
+  const PatientDashboardScreen({super.key, this.onNavigateToProfile});
+
+  final VoidCallback? onNavigateToProfile;
 
   Widget _buildAvailableSlotsRow(BuildContext context) {
     return FutureBuilder<QuerySnapshot>(
@@ -52,9 +58,9 @@ class PatientDashboardScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: _softCard(),
-            child: const Text(
+            child: Text(
               'No slots available at the moment.',
-              style: TextStyle(color: _textTertiary, fontSize: 14),
+              style: GoogleFonts.manrope(color: _textTertiary, fontSize: 14),
               textAlign: TextAlign.center,
             ),
           );
@@ -82,7 +88,7 @@ class PatientDashboardScreen extends StatelessWidget {
                   children: [
                     Text(
                       'Dr. ${slot['doctorName'] ?? 'Doctor'}',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _textPrimary,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
@@ -93,7 +99,7 @@ class PatientDashboardScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       slot['doctorSpecialization'] ?? 'Specialist',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _textTertiary,
                         fontSize: 12,
                       ),
@@ -111,7 +117,7 @@ class PatientDashboardScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             DateFormat('MMM d, h:mm a').format(dt),
-                            style: const TextStyle(
+                            style: GoogleFonts.manrope(
                               color: _lavenderDeep,
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -145,9 +151,9 @@ class PatientDashboardScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           'Book Now',
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             color: _lavenderDeep,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -172,18 +178,18 @@ class PatientDashboardScreen extends StatelessWidget {
     return value.toString();
   }
 
-  // Clinical palette shared with the rest of the application.
-  static const Color _lavenderDeep = AppTheme.primaryColor;
-  static const Color _lavenderMid = AppTheme.secondaryColor;
-  static const Color _lavenderLight = AppTheme.lavLightLow;
-  static const Color _lavenderPale = AppTheme.lavLightPale;
-  static const Color _lavenderBg = AppTheme.backgroundColor;
+  // Patient Lavender Palette (matches PatientProfileScreen)
+  static const Color _lavenderDeep = Color(0xFF5B3FA0);
+  static const Color _lavenderMid = Color(0xFF7355B8);
+  static const Color _lavenderLight = Color(0xFFC4B8E3);
+  static const Color _lavenderPale = Color(0xFFEDE8F7);
+  static const Color _lavenderBg = Color(0xFFF3F0FA);
   static const Color _white = Colors.white;
-  static const Color _textPrimary = AppTheme.textPrimary;
-  static const Color _textSecondary = AppTheme.textSecondary;
-  static const Color _textTertiary = AppTheme.lavLightTextTertiary;
-  static const Color _cardBorder = AppTheme.borderColor;
-  static const Color _successGreen = AppTheme.accentColor;
+  static const Color _textPrimary = Color(0xFF1E1640);
+  static const Color _textSecondary = Color(0xFF4A3D6E);
+  static const Color _textTertiary = Color(0xFF8D80AC);
+  static const Color _cardBorder = Color(0xFFDDD5F0);
+  static const Color _successGreen = Color(0xFF2EA66A);
   static const Color _warningAmber = Color(0xFFE08A18);
   static const Color _infoBlue = Color(0xFF4A7FCC);
   static const Color _errorRed = Color(0xFFC44D4D);
@@ -212,7 +218,7 @@ class PatientDashboardScreen extends StatelessWidget {
       backgroundColor: _lavenderBg,
       body: Column(
         children: [
-          // ── Sticky Header ───────────────────────────────────────
+          // ── Static Header ───────────────────────────────────────
           _buildStickyHeader(context, user),
 
           // ── Scrollable Body ─────────────────────────────────────
@@ -222,18 +228,17 @@ class PatientDashboardScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [AppTheme.lavLightPale, _lavenderBg, _white],
+                  colors: [_lavenderPale, _lavenderBg, _white],
                   stops: [0.0, 0.35, 1.0],
                 ),
               ),
               child: CustomScrollView(
-                physics: const BouncingScrollPhysics(),
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
                 slivers: [
                   SliverPadding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 20,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
                         Center(
@@ -242,40 +247,40 @@ class PatientDashboardScreen extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                        // ── Book Appointment Card ────────────────────
-                        _buildActionCard(
-                          context,
-                          title: 'Book Appointment',
-                          subtitle: 'AI-driven specialist matching',
-                          icon: Icons.event_note_rounded,
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const RegistrationScreen(),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 28),
+                                // ── Book Appointment Card ────────────────────
+                                _buildActionCard(
+                                  context,
+                                  title: 'Book Appointment',
+                                  subtitle: 'AI-driven specialist matching',
+                                  icon: Icons.event_note_rounded,
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const RegistrationScreen(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 28),
 
-                        // ── Active Token ─────────────────────────────
-                        if (patient != null && patient.tokenId != null) ...[
-                          _buildSectionTitle('Active Token'),
-                          const SizedBox(height: 12),
-                          _buildTokenCard(context, patient),
-                          const SizedBox(height: 28),
-                        ],
+                                // ── Active Token ─────────────────────────────
+                                if (patient != null && patient.tokenId != null) ...[
+                                  _buildSectionTitle('Active Token'),
+                                  const SizedBox(height: 12),
+                                  _buildTokenCard(context, patient),
+                                  const SizedBox(height: 28),
+                                ],
 
-                        // ── Available Slots ─────────────────────────────
-                        _buildSectionTitle('Available Slots'),
-                        const SizedBox(height: 12),
-                        _buildAvailableSlotsRow(context),
-                        const SizedBox(height: 28),
+                                // ── Available Slots ─────────────────────────────
+                                _buildSectionTitle('Available Slots'),
+                                const SizedBox(height: 12),
+                                _buildAvailableSlotsRow(context),
+                                const SizedBox(height: 28),
 
-                        // ── Appointments ─────────────────────────────
-                        _buildSectionTitle('Your Appointments'),
-                        const SizedBox(height: 12),
-                        _buildAppointmentsList(context, user),
-                        const SizedBox(height: 32),
+                                // ── Appointments ─────────────────────────────
+                                _buildSectionTitle('Your Appointments'),
+                                const SizedBox(height: 12),
+                                _buildAppointmentsList(context, user),
+                                const SizedBox(height: 32),
                               ],
                             ),
                           ),
@@ -310,9 +315,9 @@ class PatientDashboardScreen extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppTheme.primaryDark,
-            AppTheme.primaryColor,
-            Color(0xFF3388B8),
+            Color(0xFF4A2E8F),
+            Color(0xFF5B3FA0),
+            Color(0xFF7355B8),
           ],
         ),
         borderRadius: const BorderRadius.only(
@@ -321,7 +326,7 @@ class PatientDashboardScreen extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.primaryDark.withValues(alpha: 0.25),
+            color: Color(0xFF4A2E8F).withValues(alpha: 0.25),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -357,9 +362,9 @@ class PatientDashboardScreen extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'MedSync',
-                        style: TextStyle(
+                        style: GoogleFonts.manrope(
                           color: _white,
                           fontSize: 21,
                           fontWeight: FontWeight.w800,
@@ -368,7 +373,7 @@ class PatientDashboardScreen extends StatelessWidget {
                       ),
                       Text(
                         'Patient Portal',
-                        style: TextStyle(
+                        style: GoogleFonts.manrope(
                           color: _white.withValues(alpha: 0.65),
                           fontSize: 12,
                           fontWeight: FontWeight.w400,
@@ -413,7 +418,7 @@ class PatientDashboardScreen extends StatelessWidget {
                               color: const Color(0xFFFF6B6B),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppTheme.primaryDark,
+                                color: Color(0xFF4A2E8F),
                                 width: 1.5,
                               ),
                             ),
@@ -423,21 +428,27 @@ class PatientDashboardScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: _white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                        color: _white.withValues(alpha: 0.2),
-                        width: 1.5,
+                  InkWell(
+                    onTap: onNavigateToProfile,
+                    borderRadius: BorderRadius.circular(13),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: _white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(
+                          color: _white.withValues(alpha: 0.2),
+                          width: 1.5,
+                        ),
                       ),
-                    ),
-                    child: const Icon(
-                      Icons.person_outline_rounded,
-                      color: _white,
-                      size: 22,
+                      child: const Center(
+                        child: Icon(
+                          Icons.person_outline_rounded,
+                          color: _white,
+                          size: 22,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -456,167 +467,143 @@ class PatientDashboardScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: _white.withValues(alpha: 0.12)),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Greeting text
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Text(
+                  _getGreeting(),
+                  style: GoogleFonts.manrope(
+                    color: _white.withValues(alpha: 0.7),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  user?.name ?? 'Welcome',
+                  style: GoogleFonts.manrope(
+                    color: _white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.redAccent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Colors.redAccent.withValues(alpha: 0.3),
+                      width: 1.5,
+                    ),
+                  ),
+                  child: Row(
                     children: [
-                      Text(
-                        _getGreeting(),
-                        style: TextStyle(
-                          color: _white.withValues(alpha: 0.7),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        user?.name ?? 'Welcome',
-                        style: const TextStyle(
-                          color: _white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
+                        padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: _white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: _white.withValues(alpha: 0.1),
-                          ),
+                          color: Colors.redAccent.withValues(alpha: 0.2),
+                          shape: BoxShape.circle,
                         ),
-                        child: Text(
-                          'Account ID: ${user?.accountId ?? user?.uid ?? 'N/A'}',
-                          style: TextStyle(
-                            color: _white.withValues(alpha: 0.8),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                          ),
+                        child: const Icon(
+                          Icons.phone_in_talk_rounded,
+                          color: Colors.white,
+                          size: 18,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.redAccent.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: Colors.redAccent.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: const Text(
-                          "Emergency contact: +15046887165 (foreign call required)",
-                          style: TextStyle(
-                            color: _white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // ── Active Patient Badge (high contrast) ──────
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _successGreen,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [
-                            BoxShadow(
-                              color: _successGreen.withValues(alpha: 0.4),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: _white,
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _white.withValues(alpha: 0.6),
-                                    blurRadius: 4,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            const Text(
-                              'Active Patient',
-                              style: TextStyle(
+                            Text(
+                              'Emergency Contact',
+                              style: GoogleFonts.manrope(
                                 color: _white,
                                 fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w600,
                                 letterSpacing: 0.3,
                               ),
                             ),
+                            Text(
+                              '(Foreign call required)',
+                              style: GoogleFonts.manrope(
+                                color: _white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '+15046887165',
+                              style: GoogleFonts.manrope(
+                                color: _white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-
-                // Date block
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: _white.withValues(alpha: 0.08),
-                      width: 1,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        DateFormat('MMM').format(DateTime.now()).toUpperCase(),
-                        style: TextStyle(
-                          color: _white.withValues(alpha: 0.65),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                      Text(
-                        DateFormat('d').format(DateTime.now()),
-                        style: const TextStyle(
-                          color: _white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        DateFormat('EEE').format(DateTime.now()),
-                        style: TextStyle(
-                          color: _white.withValues(alpha: 0.55),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () async {
+                            try {
+                              final Uri phoneUri = Uri.parse('tel:+15046887165');
+                              await launchUrl(
+                                phoneUri,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            } catch (e) {
+                              // Show error message to user
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Could not make call: $e'),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.3),
+                                width: 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.call_rounded,
+                                  color: _white,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Call',
+                                  style: GoogleFonts.manrope(
+                                    color: _white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -653,7 +640,7 @@ class PatientDashboardScreen extends StatelessWidget {
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _textPrimary,
             fontWeight: FontWeight.w700,
             fontSize: 17,
@@ -712,7 +699,7 @@ class PatientDashboardScreen extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _white,
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
@@ -722,7 +709,7 @@ class PatientDashboardScreen extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _white.withValues(alpha: 0.7),
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
@@ -788,7 +775,7 @@ class PatientDashboardScreen extends StatelessWidget {
                   children: [
                     Text(
                       patient.tokenId!,
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
@@ -796,9 +783,9 @@ class PatientDashboardScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
+                    Text(
                       'Tap to view details',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _textTertiary,
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
@@ -838,6 +825,7 @@ class PatientDashboardScreen extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: _softCard(
               borderColor: _errorRed.withValues(alpha: 0.3),
@@ -860,7 +848,7 @@ class PatientDashboardScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'Error loading appointments: ${snapshot.error}',
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     color: _errorRed,
                     fontSize: 12,
                     height: 1.4,
@@ -872,12 +860,15 @@ class PatientDashboardScreen extends StatelessWidget {
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(
-              child: CircularProgressIndicator(
-                color: _lavenderDeep,
-                strokeWidth: 2.5,
+          return const SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(
+                child: CircularProgressIndicator(
+                  color: _lavenderDeep,
+                  strokeWidth: 2.5,
+                ),
               ),
             ),
           );
@@ -885,6 +876,7 @@ class PatientDashboardScreen extends StatelessWidget {
         final docs = snapshot.data?.docs ?? [];
         if (docs.isEmpty) {
           return Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
             decoration: _softCard(),
             child: Column(
@@ -903,18 +895,18 @@ class PatientDashboardScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'No appointments yet',
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     color: _textSecondary,
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Book your first appointment to get started',
-                  style: TextStyle(color: _textTertiary, fontSize: 13),
+                  style: GoogleFonts.manrope(color: _textTertiary, fontSize: 13),
                 ),
               ],
             ),
@@ -944,6 +936,7 @@ class PatientDashboardScreen extends StatelessWidget {
     final auth = Provider.of<local_auth.AuthProvider>(context, listen: false);
 
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: _softCard(),
       child: Column(
@@ -967,7 +960,7 @@ class PatientDashboardScreen extends StatelessWidget {
                   children: [
                     Text(
                       DateFormat('MMM').format(time).toUpperCase(),
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _lavenderDeep,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
@@ -977,7 +970,7 @@ class PatientDashboardScreen extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       DateFormat('d').format(time),
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _textPrimary,
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
@@ -993,7 +986,7 @@ class PatientDashboardScreen extends StatelessWidget {
                   children: [
                     Text(
                       'Dr. ${_ensureString(appt['doctorName']).isNotEmpty ? _ensureString(appt['doctorName']) : 'Doctor'}',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _textPrimary,
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
@@ -1011,7 +1004,7 @@ class PatientDashboardScreen extends StatelessWidget {
                         Expanded(
                           child: Text(
                             _ensureString(appt['hospitalName']).isNotEmpty ? _ensureString(appt['hospitalName']) : 'Unknown Hospital',
-                            style: const TextStyle(
+                            style: GoogleFonts.manrope(
                               color: _textTertiary,
                               fontSize: 12,
                               fontWeight: FontWeight.w400,
@@ -1032,7 +1025,7 @@ class PatientDashboardScreen extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           DateFormat('hh:mm a').format(time),
-                          style: const TextStyle(
+                          style: GoogleFonts.manrope(
                             color: _lavenderDeep,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -1102,17 +1095,17 @@ class PatientDashboardScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Row(
+              Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.description_outlined,
                     color: _lavenderDeep,
                     size: 18,
                   ),
-                  SizedBox(width: 8),
+                  const SizedBox(width: 8),
                   Text(
                     'Medical Prescription',
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: _lavenderDeep,
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
@@ -1170,7 +1163,7 @@ class PatientDashboardScreen extends StatelessWidget {
       children: [
         Text(
           label.toUpperCase(),
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _textTertiary,
             fontSize: 10,
             fontWeight: FontWeight.w700,
@@ -1180,7 +1173,7 @@ class PatientDashboardScreen extends StatelessWidget {
         const SizedBox(height: 3),
         Text(
           value,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _textPrimary,
             fontSize: 13,
             fontWeight: FontWeight.w500,
@@ -1244,7 +1237,7 @@ class PatientDashboardScreen extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
+            style: GoogleFonts.manrope(
               color: color,
               fontSize: 9,
               fontWeight: FontWeight.w800,

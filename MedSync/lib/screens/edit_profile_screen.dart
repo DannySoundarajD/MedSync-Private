@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart' as local_auth;
 import '../models/user_model.dart';
 import '../theme/app_theme.dart';
@@ -358,9 +359,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                         ),
                         icon: const Icon(Icons.save_rounded, size: 20),
-                        label: const Text(
+                        label: Text(
                           'SAVE CHANGES',
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                             letterSpacing: 0.5,
@@ -380,9 +381,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                         ),
                         icon: const Icon(Icons.save_rounded, size: 20),
-                        label: const Text(
+                        label: Text(
                           'SAVE CHANGES',
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                             letterSpacing: 0.5,
@@ -402,9 +403,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                         ),
                         icon: const Icon(Icons.save_rounded, size: 20),
-                        label: const Text(
+                        label: Text(
                           'SAVE CHANGES',
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                             letterSpacing: 0.5,
@@ -469,10 +470,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Edit Profile',
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -561,10 +562,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Edit Profile',
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -641,10 +642,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Edit Profile',
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -704,7 +705,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: _hTextPrimary,
@@ -744,7 +745,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: TextFormField(
         controller: controller,
         keyboardType: type,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           color: _hTextPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -754,7 +755,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             : null,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _hTextMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _hTextMuted, fontSize: 13),
           prefixIcon: Icon(icon, color: _tealPrimary, size: 20),
           filled: true,
           fillColor: _hCardWhite,
@@ -811,7 +812,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: DropdownButtonFormField<T>(
         initialValue: value,
         dropdownColor: _hCardWhite,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           color: _hTextPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -822,7 +823,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _hTextMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _hTextMuted, fontSize: 13),
           prefixIcon: Icon(icon, color: _tealPrimary, size: 20),
           filled: true,
           fillColor: _hCardWhite,
@@ -871,7 +872,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: _textPrimary,
@@ -905,7 +906,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: TextFormField(
         controller: controller,
         keyboardType: type,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           color: _textPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -913,7 +914,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
           prefixIcon: Icon(icon, color: _accentBlue, size: 20),
           filled: true,
           fillColor: _cardSurface,
@@ -971,7 +972,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: DropdownButtonFormField<T>(
         initialValue: value,
         dropdownColor: _cardSurface,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           color: _textPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -983,7 +984,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         validator: validator,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
           prefixIcon: Icon(icon, color: _accentBlue, size: 20),
           filled: true,
           fillColor: _cardSurface,
@@ -1110,7 +1111,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ],
                     Text(
                       type,
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: isSelected ? _successGreen : _textMuted,
                         fontWeight: isSelected
                             ? FontWeight.w700
@@ -1251,7 +1252,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ],
                         Text(
                           cond,
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             color: isSelected ? _lavenderDeep : _pTextTertiary,
                             fontWeight: isSelected
                                 ? FontWeight.w700
@@ -1307,17 +1308,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ],
           ),
           child: SwitchListTile(
-            title: const Text(
+            title: Text(
               'WhatsApp Reminders',
-              style: TextStyle(
+              style: GoogleFonts.manrope(
                 color: _pTextPrimary,
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),
             ),
-            subtitle: const Text(
+            subtitle: Text(
               'Receive appointment reminders via WhatsApp',
-              style: TextStyle(color: _pTextTertiary, fontSize: 12),
+              style: GoogleFonts.manrope(color: _pTextTertiary, fontSize: 12),
             ),
             value: _whatsappEnabled,
             onChanged: (v) => setState(() => _whatsappEnabled = v),
@@ -1360,7 +1361,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: _pTextPrimary,
@@ -1400,7 +1401,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: TextFormField(
         controller: controller,
         keyboardType: type,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           color: _pTextPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -1410,7 +1411,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             : null,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _pTextTertiary, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _pTextTertiary, fontSize: 13),
           prefixIcon: Icon(icon, color: _lavenderDeep, size: 20),
           filled: true,
           fillColor: Colors.white,
@@ -1467,7 +1468,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: DropdownButtonFormField<T>(
         initialValue: value,
         dropdownColor: Colors.white,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           color: _pTextPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -1478,7 +1479,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         onChanged: onChanged,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _pTextTertiary, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _pTextTertiary, fontSize: 13),
           prefixIcon: Icon(icon, color: _lavenderDeep, size: 20),
           filled: true,
           fillColor: Colors.white,
@@ -1671,7 +1672,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ],
                         Text(
                           fac,
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             color: isSelected ? _tealPrimary : _hTextMuted,
                             fontWeight: isSelected
                                 ? FontWeight.w700

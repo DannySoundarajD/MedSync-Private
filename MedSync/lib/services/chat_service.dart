@@ -40,6 +40,25 @@ class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  // Public getter for firestore
+  FirebaseFirestore get firestore => _firestore;
+
+  // Get user's online status stream
+  Stream<bool> getUserOnlineStatus(String userId) {
+    return _firestore
+        .collection('users')
+        .doc(userId)
+        .snapshots()
+        .map((snapshot) {
+          if (snapshot.exists) {
+            final data = snapshot.data() as Map<String, dynamic>;
+            final status = data['status'] as String?;
+            return status == 'online' || status == 'Online';
+          }
+          return false;
+        });
+  }
+
   // Chat room ID is always a sorted combination of both user UIDs
   String _getRoomId(String uid1, String uid2) {
     final sorted = [uid1, uid2]..sort();
