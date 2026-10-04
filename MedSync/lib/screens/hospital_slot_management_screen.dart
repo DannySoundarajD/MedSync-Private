@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/health_provider.dart';
 import '../services/audit_service.dart';
+import '../utils/constants.dart';
 
 class HospitalSlotManagementScreen extends StatefulWidget {
   const HospitalSlotManagementScreen({super.key});
@@ -41,15 +43,7 @@ class _HospitalSlotManagementScreenState
     text: '7',
   );
 
-  final List<String> _specializations = [
-    'General Physician',
-    'Cardiologist',
-    'Dermatologist',
-    'Orthopedic',
-    'Pediatrician',
-    'Neurologist',
-    'Dentist',
-  ];
+  final List<String> _specializations = AppConstants.specializations;
 
   @override
   void initState() {
@@ -346,7 +340,7 @@ class _HospitalSlotManagementScreenState
                   ],
                 ),
 
-                const SizedBox(height: 32),
+                SizedBox(height: 32),
 
                 // Generate Slots Button
                 SizedBox(
@@ -364,9 +358,9 @@ class _HospitalSlotManagementScreenState
                       ),
                     ),
                     icon: const Icon(Icons.auto_awesome_rounded, size: 20),
-                    label: const Text(
+                    label: Text(
                       'GENERATE SLOTS',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                         letterSpacing: 0.5,
@@ -383,7 +377,7 @@ class _HospitalSlotManagementScreenState
                   Icons.list_alt_rounded,
                   _tealDark,
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
 
                 StreamBuilder<QuerySnapshot>(
                   stream: hospital?.uid == null
@@ -402,7 +396,7 @@ class _HospitalSlotManagementScreenState
                       return Center(
                         child: Text(
                           'Error: ${snapshot.error}',
-                          style: const TextStyle(color: Colors.redAccent),
+                          style: GoogleFonts.manrope(color: Colors.redAccent),
                         ),
                       );
                     }
@@ -417,7 +411,7 @@ class _HospitalSlotManagementScreenState
 
                     // Client-side filtering to avoid Firebase composite index requirement
                     final cutoffDate = DateTime.now().subtract(
-                      const Duration(days: 30),
+                      Duration(days: 30),
                     );
                     final docs = allDocs.where((doc) {
                       final data = doc.data() as Map<String, dynamic>;
@@ -438,10 +432,10 @@ class _HospitalSlotManagementScreenState
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: _borderLight),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Text(
                             'No slots created yet.',
-                            style: TextStyle(color: _textMuted, fontSize: 14),
+                            style: GoogleFonts.manrope(color: _textMuted, fontSize: 14),
                           ),
                         ),
                       );
@@ -491,18 +485,7 @@ class _HospitalSlotManagementScreenState
                           ),
                           child: Column(
                             children: [
-                              // Teal accent bar
-                              Container(
-                                height: 4,
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [_tealPrimary, _tealAccent],
-                                  ),
-                                  borderRadius: BorderRadius.vertical(
-                                    top: Radius.circular(16),
-                                  ),
-                                ),
-                              ),
+
                               Padding(
                                 padding: const EdgeInsets.all(14),
                                 child: Row(
@@ -516,7 +499,7 @@ class _HospitalSlotManagementScreenState
                                         children: [
                                           Text(
                                             data['doctorName'] ?? 'Unknown',
-                                            style: const TextStyle(
+                                            style: GoogleFonts.manrope(
                                               fontWeight: FontWeight.w700,
                                               color: _textPrimary,
                                               fontSize: 14,
@@ -530,7 +513,7 @@ class _HospitalSlotManagementScreenState
                                               ),
                                               child: Text(
                                                 data['doctorSpecialization'],
-                                                style: TextStyle(
+                                                style: GoogleFonts.manrope(
                                                   color: _tealPrimary
                                                       .withValues(alpha: 0.8),
                                                   fontSize: 10,
@@ -538,17 +521,17 @@ class _HospitalSlotManagementScreenState
                                                 ),
                                               ),
                                             ),
-                                          const SizedBox(height: 4),
+                                          SizedBox(height: 4),
                                           Text(
                                             '${DateFormat('MMM dd').format(dt)}  •  '
                                             '${DateFormat('hh:mm a').format(DateTime.parse(data['startTime'] ?? data['dateTime']))} – '
                                             '${DateFormat('hh:mm a').format(DateTime.parse(data['endTime'] ?? data['dateTime']))}',
-                                            style: const TextStyle(
+                                            style: GoogleFonts.manrope(
                                               color: _textMuted,
                                               fontSize: 11,
                                             ),
                                           ),
-                                          const SizedBox(height: 6),
+                                          SizedBox(height: 6),
                                           Row(
                                             children: [
                                               Container(
@@ -580,7 +563,7 @@ class _HospitalSlotManagementScreenState
                                                 ),
                                                 child: Text(
                                                   '$booked / $total Booked',
-                                                  style: TextStyle(
+                                                  style: GoogleFonts.manrope(
                                                     color: isFull
                                                         ? Colors.red
                                                         : _tealPrimary,
@@ -641,7 +624,9 @@ class _HospitalSlotManagementScreenState
 
   PreferredSizeWidget _buildTealAppBar(String title, IconData icon) {
     return PreferredSize(
-      preferredSize: const Size.fromHeight(kToolbarHeight),
+      preferredSize: Size.fromHeight(
+        kToolbarHeight + MediaQuery.of(context).padding.top,
+      ),
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -649,45 +634,66 @@ class _HospitalSlotManagementScreenState
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(28),
+            bottomRight: Radius.circular(28),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Color(0x55004D40),
-              blurRadius: 12,
-              offset: Offset(0, 4),
+              color: Color(0x40004D40),
+              blurRadius: 20,
+              offset: Offset(0, 8),
             ),
           ],
         ),
         child: SafeArea(
+          bottom: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                IconButton(
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                ),
+                // Decorative icon box
                 Container(
-                  padding: const EdgeInsets.all(7),
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, color: Colors.white, size: 20),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                      width: 1.2,
                     ),
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 22),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: GoogleFonts.manrope(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Manage doctor schedules',
+                        style: GoogleFonts.manrope(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -722,10 +728,10 @@ class _HospitalSlotManagementScreenState
           ),
           child: Icon(icon, color: color, size: 15),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: _textPrimary,
@@ -739,7 +745,7 @@ class _HospitalSlotManagementScreenState
   Widget _fieldLabel(String label) {
     return Text(
       label,
-      style: const TextStyle(
+      style: GoogleFonts.manrope(
         color: _textMuted,
         fontSize: 12,
         fontWeight: FontWeight.w600,
@@ -769,10 +775,10 @@ class _HospitalSlotManagementScreenState
       child: TextField(
         controller: controller,
         keyboardType: type,
-        style: const TextStyle(color: _textPrimary, fontSize: 14),
+        style: GoogleFonts.manrope(color: _textPrimary, fontSize: 14),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
           prefixIcon: Icon(icon, color: _tealPrimary, size: 18),
           filled: true,
           fillColor: _cardWhite,
@@ -822,10 +828,10 @@ class _HospitalSlotManagementScreenState
         child: Row(
           children: [
             Icon(icon, color: _tealPrimary, size: 18),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Text(
               label,
-              style: const TextStyle(
+              style: GoogleFonts.manrope(
                 color: _textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -862,10 +868,10 @@ class _HospitalSlotManagementScreenState
         dropdownColor: _cardWhite,
         items: items,
         onChanged: onChanged,
-        style: const TextStyle(color: _textPrimary, fontSize: 13),
+        style: GoogleFonts.manrope(color: _textPrimary, fontSize: 13),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
           prefixIcon: Icon(icon, color: _tealPrimary, size: 18),
           filled: true,
           fillColor: _cardWhite,
@@ -934,9 +940,9 @@ class _HospitalSlotManagementScreenState
               if (!context.mounted) return;
               Navigator.pop(context);
             },
-            child: const Text(
+            child: Text(
               'DELETE',
-              style: TextStyle(color: Colors.redAccent),
+              style: GoogleFonts.manrope(color: Colors.redAccent),
             ),
           ),
         ],
@@ -1068,7 +1074,7 @@ class _HospitalSlotManagementScreenState
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: GoogleFonts.manrope(
           color: color,
           fontSize: 9,
           fontWeight: FontWeight.bold,
@@ -1077,3 +1083,4 @@ class _HospitalSlotManagementScreenState
     );
   }
 }
+

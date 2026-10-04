@@ -53,13 +53,17 @@ class AppTheme {
       ),
       fontFamily: GoogleFonts.manrope().fontFamily,
       textTheme: textTheme,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: cardColor,
         foregroundColor: textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        titleTextStyle: GoogleFonts.manrope(
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: textPrimary,
+        ),
       ),
       cardTheme: CardThemeData(
         color: cardColor,
@@ -114,10 +118,10 @@ class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(color: borderColor, thickness: 1),
-      snackBarTheme: const SnackBarThemeData(
+      snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: textPrimary,
-        contentTextStyle: TextStyle(color: Colors.white),
+        contentTextStyle: GoogleFonts.manrope(color: Colors.white),
       ),
     );
   }

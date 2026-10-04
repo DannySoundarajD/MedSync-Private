@@ -8,6 +8,17 @@ class PdfService {
     required Map<String, dynamic> appointmentData,
   }) async {
     final pdf = pw.Document();
+    pw.ThemeData? theme;
+    try {
+      final font = await PdfGoogleFonts.robotoRegular();
+      final fontBold = await PdfGoogleFonts.robotoBold();
+      theme = pw.ThemeData.withFont(
+        base: font,
+        bold: fontBold,
+      );
+    } catch (_) {
+      // Fallback to default if offline
+    }
 
     final date = appointmentData['time'] != null
         ? DateFormat(
@@ -17,6 +28,7 @@ class PdfService {
 
     pdf.addPage(
       pw.Page(
+        theme: theme,
         pageFormat: PdfPageFormat.a4,
         build: (pw.Context context) {
           return pw.Padding(

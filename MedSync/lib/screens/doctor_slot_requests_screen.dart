@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
@@ -34,98 +35,102 @@ class DoctorSlotRequestsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: _deepSurface,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Color(0xFF0D47A1), Color(0xFF1565C0), Color(0xFF1976D2)],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x441565C0),
-                blurRadius: 12,
-                offset: Offset(0, 4),
+      body: Column(
+        children: [
+          // ── Header ──────────────────────────────────────────────
+          Builder(builder: (context) {
+            final topPadding = MediaQuery.of(context).padding.top;
+            return Container(
+              padding: EdgeInsets.only(
+                top: topPadding + 14,
+                bottom: 20,
+                left: 20,
+                right: 20,
               ),
-            ],
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    onPressed: () => Navigator.pop(context),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF0A3880), Color(0xFF1565C0), Color(0xFF1E88E5)],
+                ),
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0D47A1).withValues(alpha: 0.32),
+                    blurRadius: 28,
+                    offset: const Offset(0, 12),
+                    spreadRadius: -2,
                   ),
+                ],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Icon badge
                   Container(
-                    padding: const EdgeInsets.all(7),
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        width: 1.5,
+                      ),
                     ),
                     child: const Icon(
                       Icons.calendar_month_rounded,
                       color: Colors.white,
-                      size: 20,
+                      size: 24,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Slot Requests',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                  // live count badge
-                  StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('slots')
-                        .where('doctorId', isEqualTo: doctorId)
-                        .where('assignmentStatus', isEqualTo: 'pending_doctor')
-                        .snapshots(),
-                    builder: (context, snapshot) {
-                      final count = snapshot.data?.docs.length ?? 0;
-                      if (count == 0) return const SizedBox(width: 16);
-                      return Container(
-                        margin: const EdgeInsets.only(right: 12),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          '$count pending',
-                          style: const TextStyle(
+                  const SizedBox(width: 14),
+                  // Title + subtitle
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Slot Requests',
+                          style: GoogleFonts.manrope(
                             color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
                           ),
                         ),
-                      );
-                    },
+                        const SizedBox(height: 2),
+                        Text(
+                          'Review incoming appointment requests',
+                          style: GoogleFonts.manrope(
+                            color: Colors.white.withValues(alpha: 0.75),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
+            );
+          }),
+          // ── Body ─────────────────────────────────────────────────
+          Expanded(child: _buildBody(context, health, doctorId)),
+        ],
       ),
-      body: StreamBuilder<QuerySnapshot>(
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    HealthProvider health,
+    String doctorId,
+  ) {
+    return StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('slots')
             .where('doctorId', isEqualTo: doctorId)
@@ -159,18 +164,18 @@ class DoctorSlotRequestsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'No pending slot requests',
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: _textMuted,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
+                  Text(
                     'New requests will appear here',
-                    style: TextStyle(color: _textMuted, fontSize: 13),
+                    style: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
                   ),
                 ],
               ),
@@ -183,187 +188,235 @@ class DoctorSlotRequestsScreen extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 800),
               child: ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.only(top: 16, left: 16, right: 16, bottom: 120),
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                 itemCount: docs.length,
                 itemBuilder: (context, index) {
               final data = docs[index].data() as Map<String, dynamic>;
               final slotId = docs[index].id;
               final dateTime = DateTime.parse(data['dateTime']);
-              final hospitalId = data['hospitalId'] ?? 'Unknown';
+              final hospitalId = data['hospitalName'] ?? data['hospitalId'] ?? 'Unknown Hospital';
               final slotType = data['slotType'] ?? 'OPD';
+              final totalSlots = data['totalSlots'] ?? data['maxSlots'] ?? data['capacity'] ?? '--';
+
+              // Build time range string
+              final startTime = DateFormat('h:mm a').format(dateTime);
+              final endTimeRaw = data['endTime'] ?? data['endDateTime'];
+              String endTime = '';
+              if (endTimeRaw != null) {
+                try {
+                  endTime = DateFormat('h:mm a').format(DateTime.parse(endTimeRaw.toString()));
+                } catch (_) {}
+              }
+              final timeRange = endTime.isNotEmpty ? '$startTime – $endTime' : startTime;
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
                   color: _cardSurface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _dividerColor, width: 1.5),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: _primaryBlue.withValues(alpha: 0.1),
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: _primaryBlue.withValues(alpha: 0.07),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                    BoxShadow(
-                      color: _dividerColor.withValues(alpha: 0.5),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
+                      color: _primaryBlue.withValues(alpha: 0.06),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
-                child: IntrinsicHeight(
-                  child: Row(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Blue left accent strip
-                      Container(
-                        width: 5,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF1565C0),
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(16),
-                            bottomLeft: Radius.circular(16),
+                      // ── Top Section: Date Chip + Info ──
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Date chip on the left
+                          Container(
+                            width: 70,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [_primaryBlue, _accentBlue],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _primaryBlue.withValues(alpha: 0.3),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  DateFormat('MMM').format(dateTime).toUpperCase(),
+                                  style: GoogleFonts.manrope(
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                Text(
+                                  DateFormat('dd').format(dateTime),
+                                  style: GoogleFonts.manrope(
+                                    color: Colors.white,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.1,
+                                  ),
+                                ),
+                                Text(
+                                  DateFormat('EEE').format(dateTime),
+                                  style: GoogleFonts.manrope(
+                                    color: Colors.white.withValues(alpha: 0.9),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ),
-                      // Date box
-                      Container(
-                        margin: const EdgeInsets.all(14),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _primaryBlue.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _primaryBlue.withValues(alpha: 0.15),
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              DateFormat('MMM').format(dateTime).toUpperCase(),
-                              style: const TextStyle(
-                                color: _primaryBlue,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            Text(
-                              DateFormat('dd').format(dateTime),
-                              style: const TextStyle(
-                                color: _textPrimary,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                                height: 1.1,
-                              ),
-                            ),
-                            Text(
-                              DateFormat('EEE').format(dateTime),
-                              style: const TextStyle(
-                                color: _textMuted,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Details
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.schedule_rounded,
-                                    color: _textMuted,
-                                    size: 14,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    DateFormat('hh:mm a').format(dateTime),
-                                    style: const TextStyle(
-                                      color: _textPrimary,
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.category_rounded,
-                                    color: _textMuted,
-                                    size: 12,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    'Type: $slotType',
-                                    style: const TextStyle(
-                                      color: _textMuted,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.local_hospital_rounded,
-                                    color: _textMuted,
-                                    size: 12,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Expanded(
-                                    child: Text(
-                                      'Hospital: $hospitalId',
-                                      style: const TextStyle(
-                                        color: _textMuted,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
+                          const SizedBox(width: 14),
+                          // Content on the right
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // ── Top: Hospital Name ──
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        hospitalId,
+                                        style: GoogleFonts.manrope(
+                                          color: _textPrimary,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: _primaryBlue.withValues(alpha: 0.08),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        slotType,
+                                        style: GoogleFonts.manrope(
+                                          color: _primaryBlue,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.3,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                
+                                // ── Timing ──
+                                Row(
+                                  children: [
+                                    Icon(Icons.schedule_rounded, color: _primaryBlue, size: 16),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      timeRange,
+                                      style: GoogleFonts.manrope(
+                                        color: _textPrimary,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                
+                                // ── Total Slots ──
+                                Row(
+                                  children: [
+                                    Icon(Icons.people_alt_rounded, color: _primaryBlue, size: 16),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '$totalSlots slots created',
+                                      style: GoogleFonts.manrope(
+                                        color: _textMuted,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                      // Action buttons
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 14,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _buildCircleAction(
-                              Icons.close_rounded,
-                              _emergencyRed,
-                              () => health.rejectSlot(slotId),
+                      const SizedBox(height: 14),
+                      
+                      // ── Full-Width Divider ──
+                      Divider(color: _dividerColor.withValues(alpha: 0.5), height: 1),
+                      const SizedBox(height: 12),
+                      
+                      // ── Action Buttons ──
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          GestureDetector(
+                            onTap: () => health.rejectSlot(slotId),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: _emergencyRed.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: _emergencyRed.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: Text(
+                                'Reject',
+                                style: GoogleFonts.manrope(
+                                  color: _emergencyRed,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                            const SizedBox(height: 10),
-                            _buildCircleAction(
-                              Icons.check_rounded,
-                              _successGreen,
-                              () => health.approveSlot(slotId),
+                          ),
+                          const SizedBox(width: 10),
+                          GestureDetector(
+                            onTap: () => health.approveSlot(slotId),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: _successGreen,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                'Approve',
+                                style: GoogleFonts.manrope(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -374,28 +427,6 @@ class DoctorSlotRequestsScreen extends StatelessWidget {
           ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildCircleAction(
-    IconData icon,
-    Color color,
-    VoidCallback onPressed,
-  ) {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        shape: BoxShape.circle,
-        border: Border.all(color: color.withValues(alpha: 0.3), width: 1.5),
-      ),
-      child: IconButton(
-        padding: EdgeInsets.zero,
-        icon: Icon(icon, color: color, size: 20),
-        onPressed: onPressed,
-      ),
-    );
+      );
   }
 }

@@ -49,7 +49,7 @@ class HealthProvider with ChangeNotifier {
               int.tryParse(capacity['doctors']?.toString() ?? '0') ?? 0,
           estimatedWaitTime: const Duration(
             minutes: 15,
-          ), // Placeholder for real logic
+          ),
           icuAvailable:
               int.tryParse(
                 data['facilities']?.contains('ICU') == true ? '1' : '0',
@@ -108,11 +108,15 @@ class HealthProvider with ChangeNotifier {
         debugPrint(
           "DEBUG: health.loadPatientData: _currentPatient set to ${_currentPatient?.name}",
         );
-        notifyListeners();
       } else {
-        debugPrint("DEBUG: health.loadPatientData: Document NOT found!");
+        debugPrint("DEBUG: health.loadPatientData: Document NOT found! Clearing current patient.");
+        _currentPatient = null;
       }
+    } else {
+      debugPrint("DEBUG: health.loadPatientData: User is null! Clearing current patient.");
+      _currentPatient = null;
     }
+    notifyListeners();
   }
 
   Future<void> registerPatient({
@@ -134,16 +138,14 @@ class HealthProvider with ChangeNotifier {
     );
 
     _currentPatient = PatientDetails(
-      id: user.uid, // Use UID as ID
+      id: user.uid,
       name: name,
       age: age,
       symptoms: symptoms,
       history: history,
       analysis: analysis,
       registrationTime: DateTime.now(),
-      tokenId: analysis.priority == PriorityLevel.red
-          ? "SOS-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}"
-          : "Q-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}",
+      tokenId: null,
     );
 
     await _firestore
@@ -176,9 +178,7 @@ class HealthProvider with ChangeNotifier {
       analysis: analysis,
       registrationTime: _currentPatient!.registrationTime,
       assignedHospitalId: _currentPatient!.assignedHospitalId,
-      tokenId: analysis.priority == PriorityLevel.red
-          ? "SOS-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}"
-          : "Q-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}",
+      tokenId: null,
     );
 
     debugPrint("DEBUG: Writing updated patient to Firestore...");
@@ -204,12 +204,11 @@ class HealthProvider with ChangeNotifier {
         analysis: _currentPatient!.analysis,
         registrationTime: _currentPatient!.registrationTime,
         assignedHospitalId: hospitalId,
-        tokenId: 'T-$hospitalId-${const Uuid().v4().substring(0, 4)}',
+        tokenId: _currentPatient!.tokenId, // keep existing token if any
       );
 
       await _firestore.collection('patients').doc(user.uid).update({
         'assignedHospitalId': hospitalId,
-        'tokenId': _currentPatient!.tokenId,
       });
 
       notifyListeners();
@@ -246,12 +245,10 @@ class HealthProvider with ChangeNotifier {
         final docSpec = (data['specialization'] as String? ?? '')
             .toLowerCase()
             .trim();
-        final matchesSpec = docSpec == searchSpec || aliases.contains(docSpec);
+        final matchesSpec = docSpec == searchSpec || aliases.contains(docSpec) || (docSpec.isNotEmpty && searchSpec.contains(docSpec)) || (searchSpec.isNotEmpty && docSpec.contains(searchSpec)) || aliases.any((a) => a.isNotEmpty && (docSpec.contains(a) || a.contains(docSpec)));
 
         if (hospitalId != null) {
           final affiliated = data['affiliatedHospitals'] as List? ?? [];
-          // Note: Matching by name or ID depending on how hospitals are stored in doctor profile
-          // For now, assume doctors store hospital names or IDs in 'affiliatedHospitals'
           return matchesSpec && affiliated.contains(hospitalId);
         }
 
@@ -285,9 +282,56 @@ class HealthProvider with ChangeNotifier {
     if (lowerSpec.contains('dermatologist')) {
       return ['dermatology', 'skin specialist', 'dermatologist'];
     }
+    if (lowerSpec.contains('ent') ||
+        lowerSpec.contains('ear') ||
+        lowerSpec.contains('nose') ||
+        lowerSpec.contains('throat') ||
+        lowerSpec.contains('otolaryng')) {
+      return [
+        'ent',
+        'ent specialist',
+        'ent doctor',
+        'ear nose throat',
+        'ear, nose and throat',
+        'ear nose and throat',
+        'otolaryngologist',
+        'otolaryngology',
+        'otologist',
+      ];
+    }
+    if (lowerSpec.contains('ortho')) {
+      return ['orthopedic', 'orthopedics', 'orthopedist', 'ortho', 'bone specialist'];
+    }
+    if (lowerSpec.contains('pediatric') || lowerSpec.contains('paediatric')) {
+      return ['pediatrician', 'pediatrics', 'paediatrics', 'paediatrician', 'child specialist'];
+    }
+    if (lowerSpec.contains('gynec') || lowerSpec.contains('gynaec') || lowerSpec.contains('ob-gyn') || lowerSpec.contains('obstetric')) {
+      return ['gynecologist', 'gynecology', 'gynaecologist', 'gynaecology', 'ob-gyn', 'obstetrics'];
+    }
+    if (lowerSpec.contains('neuro')) {
+      return ['neurologist', 'neurology', 'neuro', 'neuro specialist', 'neurosurgeon'];
+    }
+    if (lowerSpec.contains('psych') || lowerSpec.contains('mental')) {
+      return ['psychiatrist', 'psychiatry', 'mental health', 'psychologist'];
+    }
+    if (lowerSpec.contains('dent')) {
+      return ['dentist', 'dental', 'dental surgeon', 'orthodontist'];
+    }
+    if (lowerSpec.contains('ophthalm') || lowerSpec.contains('eye')) {
+      return ['ophthalmologist', 'ophthalmology', 'eye specialist', 'eye doctor'];
+    }
+    if (lowerSpec.contains('uro')) {
+      return ['urologist', 'urology'];
+    }
+    if (lowerSpec.contains('onco') || lowerSpec.contains('cancer')) {
+      return ['oncologist', 'oncology', 'cancer specialist'];
+    }
     return [lowerSpec];
   }
 
+  /// Books an appointment for the current patient.
+  /// Protected against double-taps (isLoading guard) and
+  /// duplicate bookings (Firestore existence check before write).
   Future<void> bookAppointment({
     required String slotId,
     required String doctorId,
@@ -297,81 +341,101 @@ class HealthProvider with ChangeNotifier {
     required DateTime slot,
     bool force = false,
   }) async {
-    final user = _auth.currentUser;
-    if (user == null) return;
-
-    if (_currentPatient == null) {
-      debugPrint(
-        "DEBUG: _currentPatient is null in bookAppointment, attempting to load...",
-      );
-      await loadPatientData();
-    }
-
-    if (_currentPatient == null) {
-      debugPrint("DEBUG: _currentPatient still null after load attempt!");
-      throw Exception(
-        "Please complete your medical profile/registration first.",
-      );
-    }
-
-    // Check capacity before booking
-    final sessionDoc = await _firestore.collection('slots').doc(slotId).get();
-    if (!sessionDoc.exists) throw Exception("Session not found");
-
-    final data = sessionDoc.data()!;
-    final bookedCount = data['bookedCount'] ?? 0;
-    final totalCapacity = data['totalCapacity'] ?? 0;
-
-    if (!force && bookedCount >= totalCapacity) {
-      debugPrint('Session is full');
-      throw Exception("Session is full");
-    }
-
-    final aiSuggestion = await _aiService.getConsultationSuggestion(
-      symptoms: _currentPatient!.symptoms,
-      history: _currentPatient!.history,
-      age: _currentPatient!.age,
-    );
-
-    final appointmentId = const Uuid().v4();
-    final appointmentData = {
-      'id': appointmentId,
-      'patientId': user.uid,
-      'patientName': _currentPatient!.name,
-      'patientAge': _currentPatient!.age,
-      'patientSymptoms': _currentPatient!.symptoms,
-      'patientHistory': _currentPatient!.history,
-      'doctorId': doctorId,
-      'doctorName': doctorName,
-      'hospitalId': hospitalId,
-      'hospitalName': hospitalName,
-      'slotId': slotId,
-      'time': slot.toIso8601String(),
-      'status': 'awaiting_review',
-      'ai_remedy': aiSuggestion['remedy'],
-      'ai_medicine': aiSuggestion['medicine'],
-      'triage_report':
-          _currentPatient!.analysis?.triageReport ??
-          _currentPatient!.analysis?.meaning ??
-          'Standard triage completion.',
-      'priority': _currentPatient!.analysis?.priority.name ?? 'Green',
-      'doctor_opinion': '',
-      'createdAt': FieldValue.serverTimestamp(),
-    };
-
-    final batch = _firestore.batch();
-    batch.set(
-      _firestore.collection('appointments').doc(appointmentId),
-      appointmentData,
-    );
-    batch.update(_firestore.collection('slots').doc(slotId), {
-      'bookedCount': FieldValue.increment(1),
-      // Automatically disable if full, but only if not forced
-      'isAvailable': force ? true : (bookedCount + 1) < totalCapacity,
-    });
-
-    await batch.commit();
+    // Prevent double-taps: if already in progress, ignore subsequent calls
+    if (_isLoading) return;
+    _isLoading = true;
     notifyListeners();
+
+    try {
+      final user = _auth.currentUser;
+      if (user == null) return;
+
+      if (_currentPatient == null) {
+        debugPrint(
+          "DEBUG: _currentPatient is null in bookAppointment, attempting to load...",
+        );
+        await loadPatientData();
+      }
+
+      if (_currentPatient == null) {
+        debugPrint("DEBUG: _currentPatient still null after load attempt!");
+        throw Exception(
+          "Please complete your medical profile/registration first.",
+        );
+      }
+
+      // Duplicate booking guard: prevent booking the same slot twice
+      final existingCheck = await _firestore
+          .collection('appointments')
+          .where('patientId', isEqualTo: user.uid)
+          .where('slotId', isEqualTo: slotId)
+          .limit(1)
+          .get();
+      if (existingCheck.docs.isNotEmpty) {
+        throw Exception("You have already booked this slot.");
+      }
+
+      // Check capacity before booking
+      final sessionDoc = await _firestore.collection('slots').doc(slotId).get();
+      if (!sessionDoc.exists) throw Exception("Session not found");
+
+      final data = sessionDoc.data()!;
+      final bookedCount = data['bookedCount'] ?? 0;
+      final totalCapacity = data['totalCapacity'] ?? 0;
+
+      if (!force && bookedCount >= totalCapacity) {
+        debugPrint('Session is full');
+        throw Exception("Session is full");
+      }
+
+      final aiSuggestion = await _aiService.getConsultationSuggestion(
+        symptoms: _currentPatient!.symptoms,
+        history: _currentPatient!.history,
+        age: _currentPatient!.age,
+      );
+
+      final appointmentId = const Uuid().v4();
+      final appointmentData = {
+        'id': appointmentId,
+        'patientId': user.uid,
+        'patientName': _currentPatient!.name,
+        'patientAge': _currentPatient!.age,
+        'patientSymptoms': _currentPatient!.symptoms,
+        'patientHistory': _currentPatient!.history,
+        'doctorId': doctorId,
+        'doctorName': doctorName,
+        'hospitalId': hospitalId,
+        'hospitalName': hospitalName,
+        'slotId': slotId,
+        'time': slot.toIso8601String(),
+        'endTime': data['endTime'] ?? data['dateTime'],
+        'status': 'awaiting_review',
+        'ai_remedy': aiSuggestion['remedy'],
+        'ai_medicine': aiSuggestion['medicine'],
+        'triage_report':
+            _currentPatient!.analysis?.triageReport ??
+            _currentPatient!.analysis?.meaning ??
+            'Standard triage completion.',
+        'priority': _currentPatient!.analysis?.priority.name ?? 'Green',
+        'doctor_opinion': '',
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+
+      final batch = _firestore.batch();
+      batch.set(
+        _firestore.collection('appointments').doc(appointmentId),
+        appointmentData,
+      );
+      batch.update(_firestore.collection('slots').doc(slotId), {
+        'bookedCount': FieldValue.increment(1),
+        'isAvailable': force ? true : (bookedCount + 1) < totalCapacity,
+      });
+
+      await batch.commit();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> createSlot({
@@ -413,7 +477,7 @@ class HealthProvider with ChangeNotifier {
         'doctorSpecialization': specialization,
         'hospitalId': hospitalId,
         'hospitalName': hospitalName,
-        'dateTime': startDateTime.toIso8601String(), // Primary display time
+        'dateTime': startDateTime.toIso8601String(),
         'startTime': startDateTime.toIso8601String(),
         'endTime': endDateTime.toIso8601String(),
         'totalCapacity': capacity,
@@ -455,7 +519,7 @@ class HealthProvider with ChangeNotifier {
         'totalCapacity': capacity,
         'startTime': startTime.toIso8601String(),
         'endTime': endTime.toIso8601String(),
-        'dateTime': startTime.toIso8601String(), // Sync primary time
+        'dateTime': startTime.toIso8601String(),
       });
       notifyListeners();
     } catch (e) {
@@ -520,7 +584,7 @@ class HealthProvider with ChangeNotifier {
 
       final snapshot = await query.get();
 
-      // Filter and sort client-side
+      final now = DateTime.now();
       final slots = snapshot.docs
           .map((doc) {
             final data = doc.data() as Map<String, dynamic>;
@@ -529,12 +593,18 @@ class HealthProvider with ChangeNotifier {
           })
           .where((data) {
             final isApproved = data['assignmentStatus'] == 'approved';
-            // Show all approved slots, even if full or manually disabled, per user request "irrespective of availability"
-            return isApproved;
+            if (!isApproved) return false;
+
+            try {
+              final String endStr = data['endTime'] ?? data['dateTime'];
+              final endDt = DateTime.parse(endStr);
+              return endDt.isAfter(now);
+            } catch (e) {
+              return false;
+            }
           })
           .toList();
 
-      // Manual sort by dateTime
       slots.sort(
         (a, b) => (a['dateTime'] as String).compareTo(b['dateTime'] as String),
       );
@@ -550,7 +620,6 @@ class HealthProvider with ChangeNotifier {
     if (ids.isEmpty) return [];
 
     try {
-      // Chunk IDs to handle Firestore whereIn limit of 10
       List<List<String>> chunks = [];
       for (var i = 0; i < ids.length; i += 10) {
         chunks.add(ids.sublist(i, i + 10 > ids.length ? ids.length : i + 10));
@@ -593,15 +662,12 @@ class HealthProvider with ChangeNotifier {
           .where((doc) => doc.get('status') == 'confirmed')
           .length;
 
-      // For emergencies, we might need a specific flag or check priority
-      // Assuming 'priority' exists in appointment data (added in triage)
       final emergencies = appointmentsSnapshot.docs.where((doc) {
         final data = doc.data();
         final priority = data['priority']?.toString().toLowerCase() ?? '';
         return priority.contains('red') || priority.contains('high');
       }).length;
 
-      // Active Doctors - for now, count linked doctors who have slots today
       final slotsSnapshot = await _firestore
           .collection('slots')
           .where('hospitalId', isEqualTo: hospitalId)
@@ -615,7 +681,6 @@ class HealthProvider with ChangeNotifier {
           .map((doc) => doc.get('doctorId'))
           .toSet();
 
-      // Load hospital capacity from user profile
       final hospitalDoc = await _firestore
           .collection('users')
           .doc(hospitalId)
@@ -639,8 +704,7 @@ class HealthProvider with ChangeNotifier {
         'totalPatients': allToday,
         'waitingNow': waiting + confirmed,
         'activeDoctors': activeDoctorIds.length,
-        'availableBeds':
-            totalBeds, // This should be calculated (total - occupied)
+        'availableBeds': totalBeds,
         'appointments': allToday,
         'emergencies': emergencies,
         'status': status,

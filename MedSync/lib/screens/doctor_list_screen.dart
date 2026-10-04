@@ -129,8 +129,45 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                     }
 
                     if (widget.isBookingMode) {
+                      // When coming from AI triage with a suggested spec,
+                      // show ALL matching doctors (slot info shown but not required)
+                      if (widget.suggestedSpecialization != null) {
+                        return FutureBuilder<QuerySnapshot>(
+                          future: FirebaseFirestore.instance
+                              .collection('slots')
+                              .where('assignmentStatus', isEqualTo: 'approved')
+                              .get(),
+                          builder: (context, slotSnapshot) {
+                            final Map<String, int> slotCounts = {};
+                            final Map<String, QueryDocumentSnapshot>
+                                firstSlotForDoctor = {};
+                            final now = DateTime.now();
+                            if (slotSnapshot.hasData) {
+                              for (var doc in slotSnapshot.data?.docs ?? []) {
+                                try {
+                                  final data = doc.data() as Map<String, dynamic>;
+                                  final String endStr = data['endTime'] ?? data['dateTime'];
+                                  final endDt = DateTime.parse(endStr);
+                                  if (endDt.isBefore(now)) continue;
+                                } catch (_) {}
+                                final dId = doc.get('doctorId');
+                                slotCounts[dId] = (slotCounts[dId] ?? 0) + 1;
+                                firstSlotForDoctor.putIfAbsent(
+                                    dId, () => doc);
+                              }
+                            }
+                            // Show ALL matched doctors; slot info is decorative
+                            return _buildDoctorList(
+                              doctors,
+                              currentUser,
+                              slotCounts: slotCounts,
+                              firstSlots: firstSlotForDoctor,
+                            );
+                          },
+                        );
+                      }
                       // If date is selected, filter by that specific date
-                      if (_selectedDate != null) {
+                      else if (_selectedDate != null) {
                         return FutureBuilder<QuerySnapshot>(
                           future: FirebaseFirestore.instance
                               .collection('slots')
@@ -168,8 +205,15 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                             final Map<String, int> slotCounts = {};
                             final Map<String, QueryDocumentSnapshot>
                                 firstSlotForDoctor = {};
+                            final now = DateTime.now();
                             for (var doc in slotSnapshot.data?.docs ?? []) {
                               if (doc.get('assignmentStatus') == 'approved') {
+                                try {
+                                  final data = doc.data() as Map<String, dynamic>;
+                                  final String endStr = data['endTime'] ?? data['dateTime'];
+                                  final endDt = DateTime.parse(endStr);
+                                  if (endDt.isBefore(now)) continue;
+                                } catch (_) {}
                                 final dId = doc.get('doctorId');
                                 slotCounts[dId] = (slotCounts[dId] ?? 0) + 1;
                                 firstSlotForDoctor.putIfAbsent(dId, () => doc);
@@ -213,7 +257,14 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                             final Map<String, int> slotCounts = {};
                             final Map<String, QueryDocumentSnapshot>
                                 firstSlotForDoctor = {};
+                            final now = DateTime.now();
                             for (var doc in slotSnapshot.data?.docs ?? []) {
+                              try {
+                                final data = doc.data() as Map<String, dynamic>;
+                                final String endStr = data['endTime'] ?? data['dateTime'];
+                                final endDt = DateTime.parse(endStr);
+                                if (endDt.isBefore(now)) continue;
+                              } catch (_) {}
                               final dId = doc.get('doctorId');
                               slotCounts[dId] = (slotCounts[dId] ?? 0) + 1;
                               firstSlotForDoctor.putIfAbsent(dId, () => doc);
@@ -344,13 +395,15 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  widget.isBookingMode
-                      ? 'Select a certified doctor for consultation'
-                      : 'Connect and chat with verified physicians',
+                  widget.isBookingMode && widget.suggestedSpecialization != null
+                      ? 'AI recommended: ${widget.suggestedSpecialization}'
+                      : widget.isBookingMode
+                          ? 'Select a certified doctor for consultation'
+                          : 'Connect and chat with verified physicians',
                   style: GoogleFonts.manrope(
-                    color: _white.withValues(alpha: 0.7),
+                    color: _white.withValues(alpha: 0.85),
                     fontSize: 12,
-                    fontWeight: FontWeight.w400,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 0.2,
                   ),
                 ),
@@ -620,6 +673,12 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
           const SizedBox(height: 24),
         ],
 
+        // AI Triage Recommendation Banner
+        if (widget.isBookingMode && widget.suggestedSpecialization != null) ...[
+          _buildTriageRecommendationBanner(widget.suggestedSpecialization!),
+          const SizedBox(height: 16),
+        ],
+
         _buildSectionHeader(
           widget.isBookingMode
               ? 'Select a Doctor to Book'
@@ -691,6 +750,129 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
   }
 
   // ══════════════════════════════════════════════════════════════════════
+  // ── AI TRIAGE RECOMMENDATION BANNER ──────────────────────────────────
+  // ══════════════════════════════════════════════════════════════════════
+  Widget _buildTriageRecommendationBanner(String specialization) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF2D1B6B),
+            Color(0xFF4A2E8F),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF4A2E8F).withValues(alpha: 0.30),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: _white.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.psychology_rounded,
+              color: _white,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7EFFD4).withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: const Color(0xFF7EFFD4).withValues(alpha: 0.4),
+                          width: 1,
+                        ),
+                      ),
+                      child: Text(
+                        'AI TRIAGE',
+                        style: GoogleFonts.manrope(
+                          color: const Color(0xFF7EFFD4),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Recommendation',
+                        style: GoogleFonts.manrope(
+                          color: _white.withValues(alpha: 0.75),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Based on your symptoms, see a',
+                  style: GoogleFonts.manrope(
+                    color: _white.withValues(alpha: 0.75),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  specialization,
+                  style: GoogleFonts.manrope(
+                    color: _white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: _white.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.recommend_rounded,
+              color: _white,
+              size: 18,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
   // ── AI ASSISTANT CARD ─────────────────────────────────────────────────
   // ══════════════════════════════════════════════════════════════════════
   Widget _buildAICard(BuildContext context) {
@@ -745,13 +927,17 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          'AI Medical Assistant',
-                          style: GoogleFonts.manrope(
-                            color: _white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
+                        Flexible(
+                          child: Text(
+                            'AI Medical Assistant',
+                            style: GoogleFonts.manrope(
+                              color: _white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -1297,40 +1483,153 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
   }
 
   bool _matchesSpecialization(String docSpec, String suggestedSpec) {
-    if (docSpec.contains(suggestedSpec) || suggestedSpec.contains(docSpec)) {
+    // Normalize both strings
+    final doc = docSpec.toLowerCase().trim();
+    final sug = suggestedSpec.toLowerCase().trim();
+
+    // Direct substring match
+    if (doc.contains(sug) || sug.contains(doc)) {
       return true;
     }
 
-    // Common mappings
-    final mappings = {
+    // Word-level partial match: if any word in suggested is in docSpec
+    final sugWords = sug.split(RegExp(r'[\s,/\-]+'));
+    for (final word in sugWords) {
+      if (word.length >= 3 && doc.contains(word)) return true;
+    }
+
+    // Comprehensive specialty synonym mappings
+    final mappings = <String, List<String>>{
+      // ENT
+      'ent': [
+        'ear nose throat',
+        'otolaryngology',
+        'otolaryngologist',
+        'ent specialist',
+        'ear nose and throat',
+        'otorhinolaryngology',
+      ],
+      'ear nose throat': [
+        'ent',
+        'otolaryngology',
+        'otolaryngologist',
+        'ear nose and throat',
+        'otorhinolaryngology',
+      ],
+      'otolaryngologist': ['ent', 'ear nose throat', 'otolaryngology'],
+      'otolaryngology': ['ent', 'ear nose throat', 'otolaryngologist'],
+
+      // General Practice
       'gp': [
         'general physician',
         'general medicine',
         'internal medicine',
         'physician',
-        'physicain',
+        'family medicine',
+        'family doctor',
       ],
       'general physician': [
         'gp',
         'general medicine',
         'internal medicine',
         'physician',
-        'physicain',
+        'family medicine',
+        'family doctor',
       ],
-      'cardiologist': ['cardiology', 'heart specialist'],
-      'dermatologist': ['dermatology', 'skin specialist'],
-      'pediatrician': ['pediatrics', 'child specialist'],
-      'dentist': ['dental', 'orthodontist'],
+      'general medicine': ['gp', 'general physician', 'internal medicine'],
+      'internal medicine': ['gp', 'general physician', 'general medicine'],
+
+      // Cardiology
+      'cardiologist': ['cardiology', 'heart specialist', 'cardiac'],
+      'cardiology': ['cardiologist', 'heart specialist', 'cardiac'],
+
+      // Dermatology
+      'dermatologist': ['dermatology', 'skin specialist', 'skin doctor'],
+      'dermatology': ['dermatologist', 'skin specialist', 'skin doctor'],
+
+      // Orthopedics
+      'orthopedic': [
+        'orthopedics',
+        'orthopaedics',
+        'bone specialist',
+        'bone doctor',
+        'joint specialist',
+      ],
+      'orthopedics': ['orthopedic', 'orthopaedics', 'bone specialist'],
+      'orthopaedics': ['orthopedic', 'orthopedics', 'bone specialist'],
+
+      // Neurology
+      'neurologist': ['neurology', 'brain specialist', 'nerve specialist'],
+      'neurology': ['neurologist', 'brain specialist', 'nerve specialist'],
+
+      // Pediatrics
+      'pediatrician': ['pediatrics', 'child specialist', 'paediatrician', 'paediatrics'],
+      'pediatrics': ['pediatrician', 'child specialist', 'paediatrics'],
+      'paediatrician': ['pediatrician', 'pediatrics', 'child specialist'],
+
+      // Gastroenterology
+      'gastroenterologist': ['gastroenterology', 'stomach specialist', 'gut specialist'],
+      'gastroenterology': ['gastroenterologist', 'stomach specialist'],
+
+      // Pulmonology / Respiratory
+      'pulmonologist': ['pulmonology', 'respiratory', 'lung specialist', 'chest specialist'],
+      'pulmonology': ['pulmonologist', 'respiratory', 'lung specialist'],
+      'respiratory': ['pulmonologist', 'pulmonology', 'lung specialist', 'chest specialist'],
+
+      // Ophthalmology
+      'ophthalmologist': ['ophthalmology', 'eye specialist', 'eye doctor'],
+      'ophthalmology': ['ophthalmologist', 'eye specialist'],
+      'eye specialist': ['ophthalmologist', 'ophthalmology'],
+
+      // Dentistry
+      'dentist': ['dental', 'orthodontist', 'oral', 'dentistry'],
+      'dental': ['dentist', 'orthodontist', 'oral', 'dentistry'],
+
+      // Psychiatry / Psychology
+      'psychiatrist': ['psychiatry', 'mental health', 'psychologist'],
+      'psychiatry': ['psychiatrist', 'mental health'],
+
+      // Endocrinology
+      'endocrinologist': ['endocrinology', 'diabetes specialist', 'thyroid specialist'],
+      'endocrinology': ['endocrinologist', 'diabetes specialist'],
+
+      // Urology
+      'urologist': ['urology', 'kidney specialist'],
+      'urology': ['urologist', 'kidney specialist'],
+
+      // Gynecology
+      'gynecologist': ['gynecology', 'obstetrician', 'obstetrics', 'gynaecologist', 'women health'],
+      'gynecology': ['gynecologist', 'obstetrician', 'obstetrics', 'women health'],
+      'gynaecologist': ['gynecologist', 'gynecology', 'obstetrician'],
+
+      // Rheumatology
+      'rheumatologist': ['rheumatology', 'arthritis specialist', 'joint specialist'],
+      'rheumatology': ['rheumatologist', 'arthritis specialist'],
+
+      // Oncology
+      'oncologist': ['oncology', 'cancer specialist'],
+      'oncology': ['oncologist', 'cancer specialist'],
     };
 
-    for (var entry in mappings.entries) {
-      if (suggestedSpec.contains(entry.key) ||
-          entry.key.contains(suggestedSpec)) {
-        for (var synonym in entry.value) {
-          if (docSpec.contains(synonym)) return true;
+    // Check synonyms for suggested spec
+    for (final entry in mappings.entries) {
+      if (sug.contains(entry.key) || entry.key.contains(sug) ||
+          entry.key == sug) {
+        for (final synonym in entry.value) {
+          if (doc.contains(synonym) || synonym.contains(doc)) return true;
         }
       }
     }
+
+    // Also check if docSpec matches any synonym of suggestedSpec
+    for (final entry in mappings.entries) {
+      if (doc.contains(entry.key) || entry.key.contains(doc)) {
+        for (final synonym in entry.value) {
+          if (sug.contains(synonym) || synonym.contains(sug)) return true;
+        }
+      }
+    }
+
     return false;
   }
 

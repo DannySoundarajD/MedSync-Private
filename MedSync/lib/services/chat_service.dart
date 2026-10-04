@@ -128,9 +128,16 @@ class ChatService {
     return _firestore
         .collection('chats')
         .where('participants', arrayContains: uid)
-        .orderBy('lastUpdated', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map((d) => d.data()).toList());
+        .map((snap) {
+          final docs = snap.docs.map((d) => d.data()).toList();
+          docs.sort((a, b) {
+            final aTime = (a['lastUpdated'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final bTime = (b['lastUpdated'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return bTime.compareTo(aTime);
+          });
+          return docs;
+        });
   }
 
   // Fetch AI chat messages

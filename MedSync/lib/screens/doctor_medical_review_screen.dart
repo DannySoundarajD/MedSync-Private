@@ -1,3 +1,4 @@
+﻿import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -139,10 +140,10 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Clinical Review',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: Colors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -329,7 +330,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
             alignment: Alignment.center,
             child: Text(
               widget.recordData['patientName']?[0] ?? 'P',
-              style: const TextStyle(
+              style: GoogleFonts.manrope(
                 color: _successGreen,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
@@ -343,7 +344,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
               children: [
                 Text(
                   widget.recordData['patientName'] ?? 'Unknown',
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: _textPrimary,
@@ -357,7 +358,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                     Expanded(
                       child: Text(
                         'ID: ${widget.recordData['patientId'] ?? 'N/A'}',
-                        style: const TextStyle(
+                        style: GoogleFonts.manrope(
                           color: _textMuted,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -377,10 +378,10 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: _successGreen.withValues(alpha: 0.25)),
             ),
-            child: const Text(
+            child: Text(
               'AWAITING\nREVIEW',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: GoogleFonts.manrope(
                 color: _successGreen,
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
@@ -418,7 +419,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: _textPrimary,
@@ -490,14 +491,14 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
       child: TextFormField(
         controller: controller,
         readOnly: !_isEditing,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           fontSize: 13,
           color: _textPrimary,
           fontWeight: FontWeight.w600,
         ),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(
+          labelStyle: GoogleFonts.manrope(
             color: _textMuted,
             fontSize: 11,
             fontWeight: FontWeight.w600,
@@ -540,7 +541,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
         controller: controller,
         readOnly: !enabled,
         maxLines: 4,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           color: _textPrimary,
           fontSize: 13,
           fontWeight: FontWeight.w500,
@@ -548,7 +549,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
         ),
         decoration: InputDecoration(
           hintText: hint ?? 'Clinical notes...',
-          hintStyle: TextStyle(
+          hintStyle: GoogleFonts.manrope(
             color: _textMuted.withValues(alpha: 0.7),
             fontSize: 13,
           ),
@@ -602,7 +603,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                     ),
                     child: Text(
                       title,
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: color,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -625,7 +626,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                     ),
                     child: Text(
                       language.toUpperCase(),
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: color,
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
@@ -639,7 +640,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
             const SizedBox(height: 12),
             Text(
               content,
-              style: const TextStyle(
+              style: GoogleFonts.manrope(
                 color: _textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -687,7 +688,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                 Expanded(
                   child: Text(
                     type,
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: color,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -701,7 +702,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
             const SizedBox(height: 12),
             Text(
               content,
-              style: const TextStyle(
+              style: GoogleFonts.manrope(
                 color: _textPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -743,7 +744,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
@@ -782,7 +783,7 @@ class _DoctorMedicalReviewScreenState extends State<DoctorMedicalReviewScreen> {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   label,
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     color: color,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,

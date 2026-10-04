@@ -330,7 +330,12 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
           ),
           if (_isComplete)
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                8,
+                16,
+                16 + MediaQuery.of(context).padding.bottom,
+              ),
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -500,8 +505,14 @@ class _TriageChatScreenState extends State<TriageChatScreen> {
   }
 
   Widget _buildInputArea() {
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 16,
+        bottom: 16 + bottomPadding,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: _cardBorder)),

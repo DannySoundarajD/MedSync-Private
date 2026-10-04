@@ -149,10 +149,10 @@ class ProfileScreen extends StatelessWidget {
                           // Top bar
                           Row(
                             children: [
-                              const Expanded(
+                              Expanded(
                                 child: Text(
                                   'My Profile',
-                                  style: TextStyle(
+                                  style: GoogleFonts.manrope(
                                     color: Colors.white,
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
@@ -197,7 +197,7 @@ class ProfileScreen extends StatelessWidget {
                               user.name.isNotEmpty
                                   ? user.name[0].toUpperCase()
                                   : 'H',
-                              style: const TextStyle(
+                              style: GoogleFonts.manrope(
                                 color: Colors.white,
                                 fontSize: 38,
                                 fontWeight: FontWeight.w800,
@@ -207,7 +207,7 @@ class ProfileScreen extends StatelessWidget {
                           const SizedBox(height: 14),
                           Text(
                             user.name,
-                            style: const TextStyle(
+                            style: GoogleFonts.manrope(
                               color: Colors.white,
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
@@ -242,7 +242,7 @@ class ProfileScreen extends StatelessWidget {
                                           user.hospitalType!.isNotEmpty
                                       ? '${user.hospitalType} Hospital'
                                       : 'Hospital',
-                                  style: const TextStyle(
+                                  style: GoogleFonts.manrope(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
@@ -436,7 +436,7 @@ class ProfileScreen extends StatelessWidget {
                   else
                     Text(
                       'No facilities listed.',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _hTextMuted,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -475,9 +475,9 @@ class ProfileScreen extends StatelessWidget {
                         Icons.logout_rounded,
                         color: Color(0xFFC62828),
                       ),
-                      label: const Text(
+                      label: Text(
                         'SIGN OUT',
-                        style: TextStyle(
+                        style: GoogleFonts.manrope(
                           color: Color(0xFFC62828),
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.2,
@@ -485,7 +485,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 120),
                 ],
               ),
             ),
@@ -522,7 +522,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           value,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: Colors.white,
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -531,7 +531,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.manrope(
             color: Colors.white.withValues(alpha: 0.5),
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -571,7 +571,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             title,
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: _hTextPrimary,
@@ -625,7 +625,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontSize: 11,
                     color: _hTextMuted,
                     fontWeight: FontWeight.w600,
@@ -634,7 +634,7 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: _hTextPrimary,
@@ -658,7 +658,7 @@ class ProfileScreen extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: GoogleFonts.manrope(
           color: color,
           fontSize: 12,
           fontWeight: FontWeight.w700,
@@ -679,6 +679,7 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: _deepSurface,
       body: CustomScrollView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           // ── Gradient AppBar / Hero ──
           SliverToBoxAdapter(
@@ -714,10 +715,10 @@ class ProfileScreen extends StatelessWidget {
                       // top bar
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'My Profile',
-                              style: TextStyle(
+                              style: GoogleFonts.manrope(
                                 color: Colors.white,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,
@@ -762,7 +763,7 @@ class ProfileScreen extends StatelessWidget {
                           user.name.isNotEmpty
                               ? user.name[0].toUpperCase()
                               : '?',
-                          style: const TextStyle(
+                          style: GoogleFonts.manrope(
                             color: Colors.white,
                             fontSize: 38,
                             fontWeight: FontWeight.w800,
@@ -772,7 +773,7 @@ class ProfileScreen extends StatelessWidget {
                       const SizedBox(height: 14),
                       Text(
                         user.name,
-                        style: const TextStyle(
+                        style: GoogleFonts.manrope(
                           color: Colors.white,
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -806,7 +807,7 @@ class ProfileScreen extends StatelessWidget {
                                       user.specialization!.isNotEmpty
                                   ? 'Dr. • ${user.specialization}'
                                   : 'Doctor',
-                              style: const TextStyle(
+                              style: GoogleFonts.manrope(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12,
@@ -944,9 +945,9 @@ class ProfileScreen extends StatelessWidget {
                       Icons.logout_rounded,
                       color: _emergencyRed,
                     ),
-                    label: const Text(
+                    label: Text(
                       'SIGN OUT',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _emergencyRed,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 1.2,
@@ -954,7 +955,7 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 120),
               ]),
             ),
           ),
@@ -1004,7 +1005,7 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: _textPrimary,
@@ -1052,7 +1053,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontSize: 11,
                     color: _textMuted,
                     fontWeight: FontWeight.w600,
@@ -1061,7 +1062,7 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: _textPrimary,
@@ -1085,7 +1086,7 @@ class ProfileScreen extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: GoogleFonts.manrope(
           color: color,
           fontSize: 12,
           fontWeight: FontWeight.w700,
@@ -1095,7 +1096,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _emptyHint(String msg) {
-    return Text(msg, style: const TextStyle(color: _textMuted, fontSize: 13));
+    return Text(msg, style: GoogleFonts.manrope(color: _textMuted, fontSize: 13));
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -1824,7 +1825,7 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   user.name,
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -1877,9 +1878,9 @@ class ProfileScreen extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.logout_rounded),
-                    label: const Text(
+                    label: Text(
                       'SIGN OUT',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.2,
                       ),
@@ -1915,7 +1916,7 @@ class ProfileScreen extends StatelessWidget {
       child: Center(
         child: Text(
           user.name.isNotEmpty ? user.name[0].toUpperCase() : '?',
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: Colors.white,
             fontSize: 42,
             fontWeight: FontWeight.bold,
@@ -1957,7 +1958,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(
+            style: GoogleFonts.manrope(
               fontWeight: FontWeight.bold,
               color: color,
               fontSize: 13,
@@ -1989,9 +1990,9 @@ class ProfileScreen extends StatelessWidget {
         if (user.conditions == null ||
             user.conditions!.isEmpty ||
             user.conditions!.contains('None'))
-          const Text(
+          Text(
             'No existing medical conditions reported.',
-            style: TextStyle(color: Colors.white60, fontSize: 13),
+            style: GoogleFonts.manrope(color: Colors.white60, fontSize: 13),
           )
         else
           Wrap(
@@ -2020,9 +2021,9 @@ class ProfileScreen extends StatelessWidget {
             value: user.emergencyContact!['phone'] ?? 'N/A',
           ),
         ] else
-          const Text(
+          Text(
             'No emergency contact set.',
-            style: TextStyle(color: Colors.white60, fontSize: 13),
+            style: GoogleFonts.manrope(color: Colors.white60, fontSize: 13),
           ),
       ],
     );
@@ -2076,9 +2077,9 @@ class ProfileScreen extends StatelessWidget {
             children: user.facilities!.map((f) => _buildChip(f)).toList(),
           )
         else
-          const Text(
+          Text(
             'No facilities listed.',
-            style: TextStyle(color: Colors.white60),
+            style: GoogleFonts.manrope(color: Colors.white60),
           ),
       ],
     );
@@ -2089,7 +2090,7 @@ class ProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
         title,
-        style: TextStyle(
+        style: GoogleFonts.manrope(
           fontSize: 14,
           fontWeight: FontWeight.bold,
           color: AppTheme.primaryColor.withAlpha(200),
@@ -2109,7 +2110,7 @@ class ProfileScreen extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(color: Colors.white70, fontSize: 12),
+        style: GoogleFonts.manrope(color: Colors.white70, fontSize: 12),
       ),
     );
   }
@@ -2132,7 +2133,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     fontSize: 11,
                     color: Colors.white.withValues(alpha: 0.5),
                     fontWeight: FontWeight.w500,
@@ -2141,7 +2142,7 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontSize: 15,
                     fontWeight: FontWeight.normal,
                     color: Colors.white,

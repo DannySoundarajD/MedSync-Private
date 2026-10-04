@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geoflutterfire_plus/geoflutterfire_plus.dart';
+import 'package:shimmer/shimmer.dart';
 import '../providers/health_provider.dart';
+import '../theme/app_theme.dart';
 
 import 'package:intl/intl.dart';
 import 'chat_screen.dart';
@@ -20,9 +26,6 @@ class DoctorDashboardScreen extends StatelessWidget {
   static const Color _primaryBlue = Color(0xFF1565C0);
   static const Color _accentBlue = Color(0xFF1976D2);
   static const Color _cardSurface = Color(0xFFFFFFFF); // cards: white
-  static const Color _deepSurface = Color(
-    0xFFF0F6FF,
-  ); // page bg: soft blue-white
   static const Color _textPrimary = Color(0xFF0D2137); // main text: deep navy
   static const Color _textSecondary = Color(0xFF1565C0); // sub-text: deep blue
   static const Color _textMuted = Color(0xFF3D5A73); // muted: readable slate
@@ -79,672 +82,1031 @@ class DoctorDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top;
     return Scaffold(
-      backgroundColor: _deepSurface,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Color(0xFF0D47A1), Color(0xFF1565C0), Color(0xFF1976D2)],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Color(0x441565C0),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                children: [
-                  // ── Logo + Title ──
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.medical_services_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Staff Dashboard',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                  // ── Slot Requests Badge ──
-                  StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('slots')
-                        .where(
-                          'doctorId',
-                          isEqualTo: FirebaseAuth.instance.currentUser?.uid,
-                        )
-                        .where('assignmentStatus', isEqualTo: 'pending_doctor')
-                        .snapshots(),
-                    builder: (context, snapshot) {
-                      final count = snapshot.data?.docs.length ?? 0;
-                      return Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          IconButton(
-                            icon: const Icon(
-                              Icons.calendar_month_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                            tooltip: 'Slot Requests',
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const DoctorSlotRequestsScreen(),
-                              ),
-                            ),
-                          ),
-                          if (count > 0)
-                            Positioned(
-                              right: 6,
-                              top: 6,
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEF5350),
-                                  shape: BoxShape.circle,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                child: Text(
-                                  '$count',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                  // ── Approved Slots Badge ──
-                  StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('slots')
-                        .where(
-                          'doctorId',
-                          isEqualTo: FirebaseAuth.instance.currentUser?.uid,
-                        )
-                        .where('assignmentStatus', isEqualTo: 'approved')
-                        .snapshots(),
-                    builder: (context, snapshot) {
-                      final count = snapshot.data?.docs.length ?? 0;
-                      return Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          IconButton(
-                            icon: const Icon(
-                              Icons.event_available_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                            tooltip: 'Approved Slots',
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const DoctorApprovedSlotsScreen(),
-                              ),
-                            ),
-                          ),
-                          if (count > 0)
-                            Positioned(
-                              right: 6,
-                              top: 6,
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF4CAF50),
-                                  shape: BoxShape.circle,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                child: Text(
-                                  '$count',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                  // ── Clinical Reviews Badge ──
-                  StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('medical_records')
-                        .where(
-                          'doctorId',
-                          isEqualTo: FirebaseAuth.instance.currentUser?.uid,
-                        )
-                        .where(
-                          'status',
-                          isEqualTo: 'awaiting_doctor_validation',
-                        )
-                        .snapshots(),
-                    builder: (context, snapshot) {
-                      final count = snapshot.data?.docs.length ?? 0;
-                      return Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          IconButton(
-                            icon: const Icon(
-                              Icons.fact_check_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                            tooltip: 'Clinical Reviews',
-                            onPressed: () {},
-                          ),
-                          if (count > 0)
-                            Positioned(
-                              right: 6,
-                              top: 6,
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.9),
-                                  shape: BoxShape.circle,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                child: Text(
-                                  '$count',
-                                  style: const TextStyle(
-                                    color: Color(0xFF1565C0),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                  // ── Emergency Toggle ──
-                  Consumer<HealthProvider>(
-                    builder: (context, provider, child) {
-                      return Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.shield_outlined,
-                            color: provider.isEmergencyMode
-                                ? const Color(0xFFEF9A9A)
-                                : Colors.white60,
-                            size: 18,
-                          ),
-                          Transform.scale(
-                            scale: 0.8,
-                            child: Switch(
-                              value: provider.isEmergencyMode,
-                              onChanged: (val) =>
-                                  provider.toggleEmergencyMode(),
-                              activeThumbColor: const Color(0xFFEF5350),
-                              activeTrackColor: const Color(0xFFEF9A9A),
-                              inactiveThumbColor: Colors.white60,
-                              inactiveTrackColor: Colors.white24,
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 4),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      backgroundColor: AppTheme.backgroundColor,
       body: Consumer<HealthProvider>(
         builder: (context, provider, child) {
           final isEmergency = provider.isEmergencyMode;
           final currentDocUid = FirebaseAuth.instance.currentUser?.uid;
 
-          return Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: isEmergency
-                    ? [const Color(0xFFFFF3F3), _deepSurface]
-                    : [const Color(0xFFE8F1FF), _deepSurface],
-              ),
-            ),
-            child: CustomScrollView(
-              slivers: [
-                const SliverToBoxAdapter(child: SizedBox(height: 8)),
-
-                if (isEmergency)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 960),
-                          child: _buildEmergencyBanner(),
-                        ),
-                      ),
-                    ),
+          return Column(
+            children: [
+              // ── Sticky Doctor Header ──────────────────────────────────────
+              Container(
+                padding: EdgeInsets.only(
+                  top: topPadding + 14,
+                  bottom: 22,
+                  left: 20,
+                  right: 20,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: isEmergency
+                        ? const [
+                            Color(0xFF7B1010),
+                            Color(0xFF9B2020),
+                            Color(0xFFB03030),
+                          ]
+                        : const [
+                            Color(0xFF0A3880),
+                            Color(0xFF1565C0),
+                            Color(0xFF1E88E5),
+                          ],
                   ),
-
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildWelcomeHero(context),
-                      ),
-                    ),
+                  borderRadius: const BorderRadius.only(
+                    bottomLeft: Radius.circular(32),
+                    bottomRight: Radius.circular(32),
                   ),
                 ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildSectionHeader(
-                          'Emergency Voice Requests',
-                          Icons.record_voice_over_rounded,
-                          _emergencyRed,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 200,
-                    child: StreamBuilder<QuerySnapshot>(
-                      stream: FirebaseFirestore.instance
-                          .collection('appointments')
-                          .where('type', isEqualTo: 'voice_call')
-                          .where('status', isEqualTo: 'awaiting_review')
-                          .snapshots(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return Center(
-                            child: CircularProgressIndicator(
-                              color: _emergencyRed,
-                              strokeWidth: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Top Row: Brand + Badge ────────────────────────────
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Logo
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              width: 1.5,
                             ),
-                          );
-                        }
-                        final docs = snapshot.data?.docs ?? [];
-                        if (docs.isEmpty) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _buildEmptyState(
-                              'No incoming SOS calls',
-                              Icons.phone_callback_rounded,
-                            ),
-                          );
-                        }
-                        return ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: docs.length,
-                          itemBuilder: (context, index) {
-                            final appt =
-                                docs[index].data() as Map<String, dynamic>;
-                            return _buildVoiceReviewCard(
-                              context,
-                              docs[index].id,
-                              appt,
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildSectionHeader(
-                          'Pending AI Consultations',
-                          Icons.manage_search_rounded,
-                          _accentBlue,
+                          ),
+                          child: const Icon(
+                            Icons.medical_services_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 200,
-                    child: StreamBuilder<QuerySnapshot>(
-                      stream: isEmergency
-                          ? FirebaseFirestore.instance
-                                .collection('appointments')
-                                .where('status', isEqualTo: 'awaiting_review')
-                                .snapshots()
-                          : FirebaseFirestore.instance
-                                .collection('appointments')
-                                .where('doctorId', isEqualTo: currentDocUid)
-                                .where('status', isEqualTo: 'awaiting_review')
-                                .snapshots(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return Center(
-                            child: CircularProgressIndicator(
-                              color: _accentBlue,
-                              strokeWidth: 2,
-                            ),
-                          );
-                        }
-                        final docs = snapshot.data?.docs ?? [];
-                        if (docs.isEmpty) {
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _buildEmptyState(
-                              'No pending reviews',
-                              Icons.pending_actions_rounded,
-                            ),
-                          );
-                        }
-                        return ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: docs.length,
-                          itemBuilder: (context, index) {
-                            final appt =
-                                docs[index].data() as Map<String, dynamic>;
-                            return _buildReviewCard(
-                              context,
-                              docs[index].id,
-                              appt,
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildSectionHeader(
-                          'Clinical Reviews',
-                          Icons.biotech_rounded,
-                          _successGreen,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => DoctorClinicalPatientListScreen(
-                                  currentDocUid: currentDocUid ?? '',
+                        const SizedBox(width: 12),
+                        // Brand
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'MedSync',
+                                style: GoogleFonts.manrope(
+                                  color: Colors.white,
+                                  fontSize: 21,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                  height: 1.1,
                                 ),
                               ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: _cardSurface,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: _successGreen.withValues(alpha: 0.35),
-                                width: 1.5,
+                              Text(
+                                'Doctor Portal',
+                                style: GoogleFonts.manrope(
+                                  color: Colors.white.withValues(alpha: 0.65),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: _successGreen.withValues(alpha: 0.08),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                                BoxShadow(
-                                  color: _dividerColor.withValues(alpha: 0.6),
-                                  blurRadius: 4,
-                                  offset: const Offset(0, 1),
-                                ),
-                              ],
+                            ],
+                          ),
+                        ),
+                        // Role badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.2),
                             ),
-                            child: Row(
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isEmergency
+                                    ? Icons.warning_rounded
+                                    : Icons.verified_rounded,
+                                color: isEmergency
+                                    ? const Color(0xFFFF8A80)
+                                    : Colors.white70,
+                                size: 13,
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                isEmergency ? 'Emergency' : 'On Duty',
+                                style: GoogleFonts.manrope(
+                                  color: isEmergency
+                                      ? const Color(0xFFFF8A80)
+                                      : Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+
+
+
+                    const SizedBox(height: 18),
+
+                    // ── Greeting + Controls Row ──────────────────────────────
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.15),
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          // Greeting
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  width: 52,
-                                  height: 52,
-                                  decoration: BoxDecoration(
-                                    color: _successGreen.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: const Icon(
-                                    Icons.shield_rounded,
-                                    color: _successGreen,
-                                    size: 28,
+                                Text(
+                                  _getGreeting(),
+                                  style: GoogleFonts.manrope(
+                                    color: Colors.white.withValues(alpha: 0.7),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w400,
                                   ),
                                 ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                const SizedBox(height: 2),
+                                Consumer<local_auth.AuthProvider>(
+                                  builder: (context, auth, _) => Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
-                                        'Patient List Data',
-                                        style: TextStyle(
-                                          color: _textPrimary,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
                                       Text(
-                                        'Access HIPAA Compliant Clinical Reviews',
-                                        style: TextStyle(
-                                          color: _textMuted.withValues(
-                                            alpha: 0.8,
+                                        'Dr. ${auth.currentUser?.name ?? 'Doctor'}',
+                                        style: GoogleFonts.manrope(
+                                          color: Colors.white,
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: -0.3,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: Colors.white.withValues(alpha: 0.15),
                                           ),
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.stars_rounded,
+                                              color: Colors.amber,
+                                              size: 14,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Flexible(
+                                              child: Text(
+                                                auth.currentUser?.specialization ?? 'Specialist',
+                                                style: GoogleFonts.manrope(
+                                                  color: Colors.white,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                                maxLines: 1,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                const Icon(
-                                  Icons.arrow_forward_ios_rounded,
-                                  color: _successGreen,
-                                  size: 16,
-                                ),
                               ],
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 960),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _buildSectionHeader(
-                          'Confirmed Queue',
-                          Icons.playlist_add_check_circle_rounded,
-                          _textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
-
-                // ── Confirmed Queue list (sliver) ──
-                StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('appointments')
-                      .where('doctorId', isEqualTo: currentDocUid)
-                      .where('status', isEqualTo: 'confirmed')
-                      .orderBy('time', descending: false)
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return SliverToBoxAdapter(
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: _accentBlue,
-                            strokeWidth: 2,
+                          const SizedBox(width: 8),
+                          // Controls: Emergency + Active status
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Emergency toggle
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.shield_outlined,
+                                    color: isEmergency
+                                        ? const Color(0xFFEF9A9A)
+                                        : Colors.white54,
+                                    size: 14,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Emergency',
+                                    style: GoogleFonts.manrope(
+                                      color: isEmergency
+                                          ? const Color(0xFFFF8A80)
+                                          : Colors.white54,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Transform.scale(
+                                    scale: 0.7,
+                                    child: Switch(
+                                      value: isEmergency,
+                                      onChanged: (_) =>
+                                          provider.toggleEmergencyMode(),
+                                      activeThumbColor: const Color(0xFFEF5350),
+                                      activeTrackColor: const Color(0xFFEF9A9A),
+                                      inactiveThumbColor: Colors.white60,
+                                      inactiveTrackColor: Colors.white24,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              // Active status toggle
+                              StreamBuilder<DocumentSnapshot>(
+                                stream: FirebaseFirestore.instance
+                                    .collection('users')
+                                    .doc(FirebaseAuth.instance.currentUser?.uid)
+                                    .snapshots(),
+                                builder: (context, snapshot) {
+                                  bool isActive = false;
+                                  if (snapshot.hasData &&
+                                      snapshot.data!.data() != null) {
+                                    final data = snapshot.data!.data()
+                                        as Map<String, dynamic>;
+                                    isActive = data['isActive'] == true;
+                                  }
+                                  return Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: isActive
+                                              ? Colors.greenAccent
+                                              : Colors.white38,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        isActive ? 'Active' : 'Inactive',
+                                        style: GoogleFonts.manrope(
+                                          color: isActive
+                                              ? Colors.greenAccent
+                                              : Colors.white54,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                      Transform.scale(
+                                        scale: 0.7,
+                                        child: Switch(
+                                          value: isActive,
+                                          onChanged: (val) async {
+                                            final uid = FirebaseAuth
+                                                .instance.currentUser?.uid;
+                                            if (uid != null) {
+                                              if (val) {
+                                                try {
+                                                  bool serviceEnabled =
+                                                      await Geolocator
+                                                          .isLocationServiceEnabled();
+                                                  if (!serviceEnabled) {
+                                                    throw Exception(
+                                                      'Location services are disabled.',
+                                                    );
+                                                  }
+                                                  LocationPermission
+                                                      permission =
+                                                      await Geolocator
+                                                          .checkPermission();
+                                                  if (permission ==
+                                                      LocationPermission
+                                                          .denied) {
+                                                    permission = await Geolocator
+                                                        .requestPermission();
+                                                    if (permission ==
+                                                        LocationPermission
+                                                            .denied) {
+                                                      throw Exception(
+                                                        'Location permissions are denied',
+                                                      );
+                                                    }
+                                                  }
+                                                  if (permission ==
+                                                      LocationPermission
+                                                          .deniedForever) {
+                                                    throw Exception(
+                                                      'Location permissions are permanently denied.',
+                                                    );
+                                                  }
+                                                  Position position =
+                                                      await Geolocator
+                                                          .getCurrentPosition();
+                                                  final geoFirePoint =
+                                                      GeoFirePoint(
+                                                        GeoPoint(
+                                                          position.latitude,
+                                                          position.longitude,
+                                                        ),
+                                                      );
+                                                  Map<String, dynamic>
+                                                      addressMap = {};
+                                                  try {
+                                                    List<Placemark> placemarks =
+                                                        await Geocoding()
+                                                            .placemarkFromCoordinates(
+                                                              position.latitude,
+                                                              position.longitude,
+                                                            );
+                                                    if (placemarks.isNotEmpty) {
+                                                      Placemark place =
+                                                          placemarks[0];
+                                                      addressMap = {
+                                                        'full':
+                                                            '${place.street ?? ''}, ${place.subLocality ?? ''}, ${place.locality ?? ''}, ${place.administrativeArea ?? ''} ${place.postalCode ?? ''}'
+                                                                .replaceAll(
+                                                                  RegExp(
+                                                                    r',\s*,',
+                                                                  ),
+                                                                  ',',
+                                                                )
+                                                                .trim(),
+                                                        'city':
+                                                            place.locality ?? '',
+                                                        'state':
+                                                            place
+                                                                .administrativeArea ??
+                                                            '',
+                                                        'pincode':
+                                                            place.postalCode ??
+                                                            '',
+                                                      };
+                                                      if (addressMap['full']
+                                                          .startsWith(',')) {
+                                                        addressMap['full'] =
+                                                            addressMap['full']
+                                                                .substring(1)
+                                                                .trim();
+                                                      }
+                                                    }
+                                                  } catch (e) {
+                                                    debugPrint(
+                                                      'Reverse geocoding failed: $e',
+                                                    );
+                                                  }
+                                                  await FirebaseFirestore
+                                                      .instance
+                                                      .collection('users')
+                                                      .doc(uid)
+                                                      .update({
+                                                        'isActive': val,
+                                                        'location':
+                                                            geoFirePoint.data,
+                                                        if (addressMap
+                                                            .isNotEmpty)
+                                                          'address': addressMap,
+                                                      });
+                                                } catch (e) {
+                                                  if (context.mounted) {
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          'Failed to get location: $e. Cannot activate.',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
+                                                }
+                                              } else {
+                                                FirebaseFirestore.instance
+                                                    .collection('users')
+                                                    .doc(uid)
+                                                    .update({'isActive': val});
+                                              }
+                                            }
+                                          },
+                                          activeThumbColor: Colors.greenAccent,
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ],
                           ),
-                        ),
-                      );
-                    }
-                    final docs = snapshot.data?.docs ?? [];
-                    if (docs.isEmpty) {
-                      return SliverToBoxAdapter(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 960),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // ── Scrollable Body ───────────────────────────────────────────
+              Expanded(
+                child: Container(
+                  color: AppTheme.backgroundColor,
+                  child: CustomScrollView(
+                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                    slivers: [
+                      const SliverToBoxAdapter(child: SizedBox(height: 8)),
+
+                      if (isEmergency)
+                        SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 32,
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 960,
+                                ),
+                                child: _buildEmergencyBanner(),
+                              ),
                             ),
-                            child: Column(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: _primaryBlue.withValues(alpha: 0.08),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.calendar_today_rounded,
-                                    size: 40,
-                                    color: _textMuted,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'No confirmed appointments',
-                                  style: TextStyle(
-                                    color: _textMuted.withValues(alpha: 0.6),
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ],
+                          ),
+                        ),
+
+
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: _buildSectionHeader(
+                                'Emergency Voice Requests',
+                                Icons.record_voice_over_rounded,
+                                _emergencyRed,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    );
-                  }
-                  return SliverToBoxAdapter(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 960),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                          child: Column(
-                            children: List.generate(docs.length, (index) {
-                              final appt =
-                                  docs[index].data() as Map<String, dynamic>;
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: _buildAppointmentTile(context, appt),
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: 200,
+                          child: StreamBuilder<QuerySnapshot>(
+                            stream: FirebaseFirestore.instance
+                                .collection('appointments')
+                                .where('type', isEqualTo: 'voice_call')
+                                .where('status', isEqualTo: 'awaiting_review')
+                                .snapshots(),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return ListView.builder(
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  itemCount: 3,
+                                  itemBuilder: (context, index) {
+                                    return Shimmer.fromColors(
+                                      baseColor: Colors.grey.shade200,
+                                      highlightColor: Colors.white,
+                                      child: Container(
+                                        width: 240,
+                                        margin: const EdgeInsets.only(right: 14),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              }
+                              final docs = snapshot.data?.docs ?? [];
+                              if (docs.isEmpty) {
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: _buildEmptyState(
+                                    'No incoming SOS calls',
+                                    Icons.phone_callback_rounded,
+                                  ),
+                                );
+                              }
+                              return ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                itemCount: docs.length,
+                                itemBuilder: (context, index) {
+                                  final appt =
+                                      docs[index].data()
+                                          as Map<String, dynamic>;
+                                  return _buildVoiceReviewCard(
+                                    context,
+                                    docs[index].id,
+                                    appt,
+                                  );
+                                },
                               );
-                            }),
+                            },
                           ),
                         ),
                       ),
-                    ),
-                  );
-                  },
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: _buildSectionHeader(
+                                'Pending AI Consultations',
+                                Icons.manage_search_rounded,
+                                _accentBlue,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: 200,
+                          child: StreamBuilder<QuerySnapshot>(
+                            stream: isEmergency
+                                ? FirebaseFirestore.instance
+                                      .collection('appointments')
+                                      .where(
+                                        'status',
+                                        isEqualTo: 'awaiting_review',
+                                      )
+                                      .snapshots()
+                                : FirebaseFirestore.instance
+                                      .collection('appointments')
+                                      .where(
+                                        'doctorId',
+                                        isEqualTo: currentDocUid,
+                                      )
+                                      .where(
+                                        'status',
+                                        isEqualTo: 'awaiting_review',
+                                      )
+                                      .snapshots(),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return ListView.builder(
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  itemCount: 3,
+                                  itemBuilder: (context, index) {
+                                    return Shimmer.fromColors(
+                                      baseColor: Colors.grey.shade200,
+                                      highlightColor: Colors.white,
+                                      child: Container(
+                                        width: 240,
+                                        margin: const EdgeInsets.only(right: 14),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              }
+                              final docs = snapshot.data?.docs ?? [];
+                              if (docs.isEmpty) {
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: _buildEmptyState(
+                                    'No pending reviews',
+                                    Icons.pending_actions_rounded,
+                                  ),
+                                );
+                              }
+                              return ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                itemCount: docs.length,
+                                itemBuilder: (context, index) {
+                                  final appt =
+                                      docs[index].data()
+                                          as Map<String, dynamic>;
+                                  return _buildReviewCard(
+                                    context,
+                                    docs[index].id,
+                                    appt,
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: _buildSectionHeader(
+                                'Clinical Reviews',
+                                Icons.biotech_rounded,
+                                _successGreen,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: InkWell(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          DoctorClinicalPatientListScreen(
+                                            currentDocUid: currentDocUid ?? '',
+                                          ),
+                                    ),
+                                  );
+                                },
+                                borderRadius: BorderRadius.circular(16),
+                                child: Container(
+                                  padding: const EdgeInsets.all(20),
+                                  decoration: BoxDecoration(
+                                    color: _cardSurface,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: _successGreen.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                      width: 1.5,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _successGreen.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                      BoxShadow(
+                                        color: _dividerColor.withValues(
+                                          alpha: 0.6,
+                                        ),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 52,
+                                        height: 52,
+                                        decoration: BoxDecoration(
+                                          color: _successGreen.withValues(
+                                            alpha: 0.12,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.shield_rounded,
+                                          color: _successGreen,
+                                          size: 28,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Patient List Data',
+                                              style: GoogleFonts.manrope(
+                                                color: _textPrimary,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Access HIPAA Compliant Clinical Reviews',
+                                              style: GoogleFonts.manrope(
+                                                color: _textMuted.withValues(
+                                                  alpha: 0.8,
+                                                ),
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.arrow_forward_ios_rounded,
+                                        color: _successGreen,
+                                        size: 16,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: _buildSectionHeader(
+                                'Confirmed Queue',
+                                Icons.playlist_add_check_circle_rounded,
+                                _textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+                      // ── Confirmed Queue list (sliver) ──
+                      StreamBuilder<QuerySnapshot>(
+                        stream: FirebaseFirestore.instance
+                            .collection('appointments')
+                            .where('doctorId', isEqualTo: currentDocUid)
+                            .where('status', isEqualTo: 'confirmed')
+                            .orderBy('time', descending: false)
+                            .snapshots(),
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return SliverToBoxAdapter(
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 960),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                                    child: Column(
+                                      children: List.generate(3, (index) {
+                                        return Padding(
+                                          padding: const EdgeInsets.only(bottom: 12),
+                                          child: Shimmer.fromColors(
+                                            baseColor: Colors.grey.shade200,
+                                            highlightColor: Colors.white,
+                                            child: Container(
+                                              height: 120,
+                                              width: double.infinity,
+                                              decoration: BoxDecoration(
+                                                color: Colors.white,
+                                                borderRadius: BorderRadius.circular(16),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          final docs = snapshot.data?.docs ?? [];
+                          if (docs.isEmpty) {
+                            return SliverToBoxAdapter(
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 960,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 32,
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(16),
+                                          decoration: BoxDecoration(
+                                            color: _primaryBlue.withValues(
+                                              alpha: 0.08,
+                                            ),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            Icons.calendar_today_rounded,
+                                            size: 40,
+                                            color: _textMuted,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          'No confirmed appointments',
+                                          style: GoogleFonts.manrope(
+                                            color: _textMuted.withValues(
+                                              alpha: 0.6,
+                                            ),
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          return SliverToBoxAdapter(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 960,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    24,
+                                  ),
+                                  child: Column(
+                                    children: List.generate(docs.length, (
+                                      index,
+                                    ) {
+                                      final appt =
+                                          docs[index].data()
+                                              as Map<String, dynamic>;
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          bottom: 8,
+                                        ),
+                                        child: _buildAppointmentTile(
+                                          context,
+                                          appt,
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           );
         },
+      ),
+    );
+  }
+
+  // ── Header Pill Button Helper ──
+  Widget _headerPillButton({
+    required IconData icon,
+    required String label,
+    required Color badgeColor,
+    required int count,
+    required VoidCallback onTap,
+    Color? badgeTextColor,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: Colors.white, size: 16),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: GoogleFonts.manrope(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.2,
+                ),
+              ),
+              if (count > 0) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: GoogleFonts.manrope(
+                      color: badgeTextColor ?? Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -753,32 +1115,22 @@ class DoctorDashboardScreen extends StatelessWidget {
   Widget _buildSectionHeader(String title, IconData icon, Color color) {
     return Row(
       children: [
-        // Colored left accent bar
         Container(
-          width: 4,
-          height: 28,
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(4),
+            color: color.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(10),
           ),
-        ),
-        const SizedBox(width: 10),
-        Container(
-          padding: const EdgeInsets.all(7),
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(9),
-          ),
-          child: Icon(icon, color: color, size: 17),
+          child: Icon(icon, color: color, size: 16),
         ),
         const SizedBox(width: 10),
         Text(
           title,
-          style: TextStyle(
+          style: GoogleFonts.manrope(
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: _textPrimary,
-            letterSpacing: 0.2,
+            letterSpacing: 0.1,
           ),
         ),
       ],
@@ -790,9 +1142,9 @@ class DoctorDashboardScreen extends StatelessWidget {
     return Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: _primaryBlue.withValues(alpha: 0.04),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _dividerColor, width: 1.5),
+        border: Border.all(color: AppTheme.borderColor),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -800,17 +1152,17 @@ class DoctorDashboardScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: _primaryBlue.withValues(alpha: 0.08),
-              shape: BoxShape.circle,
+              color: _primaryBlue.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(icon, color: _textMuted, size: 28),
           ),
           const SizedBox(height: 10),
           Text(
             message,
-            style: TextStyle(
-              color: _textMuted,
-              fontSize: 12,
+            style: GoogleFonts.manrope(
+              color: _textMuted.withValues(alpha: 0.7),
+              fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -824,22 +1176,17 @@ class DoctorDashboardScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            _emergencyRed.withValues(alpha: 0.15),
-            _emergencyRed.withValues(alpha: 0.08),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _emergencyRed.withValues(alpha: 0.3)),
+        color: _emergencyRed.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _emergencyRed.withValues(alpha: 0.22)),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: _emergencyRed.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
+              color: _emergencyRed.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
               Icons.notification_important_rounded,
@@ -848,119 +1195,25 @@ class DoctorDashboardScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'DISASTER MODE ACTIVE',
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     color: _emergencyRed,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                     letterSpacing: 0.5,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
                   'Prioritizing surge cases across all departments',
-                  style: TextStyle(color: Color(0xFFEF9A9A), fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── Welcome Hero Section ──
-  Widget _buildWelcomeHero(BuildContext context) {
-    final auth = Provider.of<local_auth.AuthProvider>(context);
-    final user = auth.currentUser;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF0D47A1), Color(0xFF1976D2)],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0D47A1).withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _getGreeting(),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.8),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Dr. ${user?.name ?? 'Doctor'}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.1),
-                  ),
-                ),
-                child: const Icon(
-                  Icons.local_hospital_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.stars_rounded, color: Colors.amber, size: 16),
-                const SizedBox(width: 8),
-                Text(
-                  user?.specialization ?? 'General Physician',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                  style: GoogleFonts.manrope(
+                    color: _emergencyRed.withValues(alpha: 0.65),
+                    fontSize: 11,
                   ),
                 ),
               ],
@@ -970,6 +1223,7 @@ class DoctorDashboardScreen extends StatelessWidget {
       ),
     );
   }
+
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
@@ -995,7 +1249,7 @@ class DoctorDashboardScreen extends StatelessWidget {
         appt['voiceTranscriptEn'] != appt['voiceTranscript'];
 
     return Container(
-      width: 220,
+      width: 240,
       margin: const EdgeInsets.only(right: 14),
       child: InkWell(
         onTap: () => _authenticateAndNavigate(
@@ -1009,16 +1263,9 @@ class DoctorDashboardScreen extends StatelessWidget {
             color: cardSurface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: emergencyRed.withValues(alpha: 0.35),
-              width: 1.5,
+              color: emergencyRed.withValues(alpha: 0.18),
+              width: 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: emergencyRed.withValues(alpha: 0.08),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1043,7 +1290,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       appt['patientName'] ?? 'Voice Caller',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                         color: emergencyRed,
@@ -1058,9 +1305,9 @@ class DoctorDashboardScreen extends StatelessWidget {
                 children: [
                   Icon(Icons.description_outlined, color: textMuted, size: 12),
                   const SizedBox(width: 4),
-                  const Text(
+                  Text(
                     'AI Transcript Summary',
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: textMuted,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
@@ -1075,7 +1322,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                       appt['patientSymptoms'] ??
                       'Listening to recording...',
                 ),
-                style: const TextStyle(
+                style: GoogleFonts.manrope(
                   color: textPrimary,
                   fontSize: 11,
                   height: 1.3,
@@ -1101,18 +1348,18 @@ class DoctorDashboardScreen extends StatelessWidget {
                         width: 0.5,
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.translate_rounded,
                           color: Color(0xFF2196F3),
                           size: 10,
                         ),
-                        SizedBox(width: 3),
+                        const SizedBox(width: 3),
                         Text(
                           'Translation Available',
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             color: Color(0xFF2196F3),
                             fontSize: 8,
                             fontWeight: FontWeight.w700,
@@ -1131,18 +1378,18 @@ class DoctorDashboardScreen extends StatelessWidget {
                   color: emergencyRed.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.emergency_rounded,
                       color: emergencyRed,
                       size: 10,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
                       'VOICE SOS',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: emergencyRed,
                         fontSize: 12,
                         fontWeight: FontWeight.w900,
@@ -1166,7 +1413,7 @@ class DoctorDashboardScreen extends StatelessWidget {
     Map<String, dynamic> appt,
   ) {
     return Container(
-      width: 220,
+      width: 240,
       margin: const EdgeInsets.only(right: 14),
       child: InkWell(
         onTap: () => _authenticateAndNavigate(
@@ -1180,19 +1427,14 @@ class DoctorDashboardScreen extends StatelessWidget {
             color: _cardSurface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: _warningAmber.withValues(alpha: 0.35),
-              width: 1.5,
+              color: _warningAmber.withValues(alpha: 0.18),
+              width: 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: _warningAmber.withValues(alpha: 0.08),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-              BoxShadow(
-                color: _dividerColor.withValues(alpha: 0.6),
-                blurRadius: 4,
-                offset: const Offset(0, 1),
+                color: _warningAmber.withValues(alpha: 0.12),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
@@ -1211,7 +1453,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                     alignment: Alignment.center,
                     child: Text(
                       appt['patientName']?[0] ?? 'P',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _accentBlue,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -1222,7 +1464,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       appt['patientName'] ?? 'Unknown',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
                         color: _textPrimary,
@@ -1243,7 +1485,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     'AI Suggestion',
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: _accentBlue,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -1254,7 +1496,7 @@ class DoctorDashboardScreen extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 _ensureString(appt['ai_medicine']),
-                style: const TextStyle(
+                style: GoogleFonts.manrope(
                   color: _textPrimary,
                   fontSize: 12,
                   height: 1.4,
@@ -1285,9 +1527,9 @@ class DoctorDashboardScreen extends StatelessWidget {
                       size: 10,
                     ),
                     const SizedBox(width: 4),
-                    const Text(
+                    Text(
                       'NEEDS REVIEW',
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _warningAmber,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -1316,26 +1558,21 @@ class DoctorDashboardScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: _cardSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _dividerColor, width: 1.5),
+        border: Border.all(color: AppTheme.borderColor),
         boxShadow: [
           BoxShadow(
-            color: _primaryBlue.withValues(alpha: 0.07),
-            blurRadius: 12,
+            color: _primaryBlue.withValues(alpha: 0.08),
+            blurRadius: 16,
             offset: const Offset(0, 4),
-          ),
-          BoxShadow(
-            color: _dividerColor.withValues(alpha: 0.5),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
           ),
         ],
       ),
       child: IntrinsicHeight(
         child: Row(
           children: [
-            // Bold blue left accent strip
+            // Blue left accent strip
             Container(
-              width: 5,
+              width: 4,
               decoration: const BoxDecoration(
                 color: Color(0xFF1565C0),
                 borderRadius: BorderRadius.only(
@@ -1355,12 +1592,12 @@ class DoctorDashboardScreen extends StatelessWidget {
                   height: 42,
                   decoration: BoxDecoration(
                     color: _primaryBlue.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     appt['patientName']?[0] ?? 'P',
-                    style: const TextStyle(
+                    style: GoogleFonts.manrope(
                       color: _accentBlue,
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
@@ -1369,7 +1606,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                 ),
                 title: Text(
                   appt['patientName'] ?? 'Unknown',
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     fontWeight: FontWeight.w600,
                     color: _textPrimary,
                     fontSize: 14,
@@ -1381,7 +1618,7 @@ class DoctorDashboardScreen extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       DateFormat('hh:mm a').format(time),
-                      style: TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1424,11 +1661,8 @@ class DoctorDashboardScreen extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: _successGreen.withValues(alpha: 0.1),
+                        color: _successGreen.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: _successGreen.withValues(alpha: 0.25),
-                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -1439,9 +1673,9 @@ class DoctorDashboardScreen extends StatelessWidget {
                             size: 10,
                           ),
                           const SizedBox(width: 4),
-                          const Text(
+                          Text(
                             'CONFIRMED',
-                            style: TextStyle(
+                            style: GoogleFonts.manrope(
                               color: _successGreen,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,

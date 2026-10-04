@@ -39,12 +39,12 @@ app.use((req, res, next) => {
 
 // ================= CONFIG (INLINE) =================
 // Replace with your rotated credentials
-const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || 'AC6ff9d9052ff1b4b4fa4752a34ddaf167';
-const TWILIO_AUTH_TOKEN  = process.env.TWILIO_AUTH_TOKEN  || '5b55c30815c7eaff7ab1254cfe76c40e';
+const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || 'AC363ece8326112d3013eafd5547185811';
+const TWILIO_AUTH_TOKEN  = process.env.TWILIO_AUTH_TOKEN  || '0e51dc218a55a9669bd18dfeaa960cb1';
 
-const GROQ_API_KEY = process.env.GROQ_API_KEY || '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';
+const GROQ_API_KEY = process.env.GROQ_API_KEY || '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';
 const GROQ_STT_MODEL = 'whisper-large-v3';          // Groq-supported STT model
-const GROQ_CHAT_MODEL = 'llama-3.3-70b-versatile';  // Valid Groq model
+const GROQ_CHAT_MODEL = 'qwen/qwen3.8-27b';  // Valid Groq model
 const ENABLE_ONE_SHOT_LLM = true;                   // set false to skip LLM and use fallback parser
 const RETRIES = 3;                                  // network retry attempts
 const RETRY_BASE_MS = 500;                          // initial backoff
@@ -342,25 +342,26 @@ async function oneShotAnalysis(transcript, from = '') {
   const system = [
     'You are MedSync AI Triage Assistant, an expert medical agent.',
     'Your goal is to extract clinical information from patient voice transcripts.',
+    'IMPORTANT: If the transcript is in a regional language (e.g., Tamil, Telugu, Hindi, etc.), first mentally translate it to English and extract the medical intent, even if the text is slightly garbled from STT.',
     'Return ONLY minified JSON (no prose) with these keys:',
     '{',
     '  "type": "blood|emergency|medicine|consultation",',
     '  "urgency": "low|medium|high|life_threatening",',
-    '  "description": "Professional 1-sentence triage summary (max 150 chars)",',
+    '  "description": "Professional 1-sentence triage summary in English (max 150 chars)",',
     '  "locationText": "Area/Landmark/Pincode if mentioned",',
     '  "hospital": "Specific hospital name if mentioned",',
     '  "bloodGroup": "Blood group if requested",',
     '  "units": integer units if blood requested,',
-    '  "language": "Detected language (hi/en/etc)",',
-    '  "symptoms": "List of key symptoms mentioned",',
+    '  "language": "Detected language (hi/en/ta/te/etc)",',
+    '  "symptoms": "List of key symptoms mentioned in English",',
     '  "specialty": "Suggested doctor specialty (e.g., Cardiology, Orthopedics)",',
-    '  "alertMessage": "Urgent triage note for the doctor"',
+    '  "alertMessage": "Urgent triage note for the doctor in English"',
     '}',
     'Clinical Urgency Guide:',
     '- Life-threatening: Chest pain, severe bleeding, difficulty breathing, major trauma.',
     '- High: High fever, minor trauma, severe pain.',
     '- Medium: Booking a general checkup or follow-up.',
-    'Be precise. If anonymous, use "Patient".'
+    'Be precise and extract meaning even from broken sentences. If anonymous, use "Patient".'
   ].join(' ');
 
   const basePayload = {
@@ -501,8 +502,8 @@ app.post('/voice_sos', (req, res) => {
     finishOnKey: '*',
     playBeep: true,
     trim: 'do-not-trim',
-    timeout: 3,
-    maxLength: 30
+    timeout: 10,
+    maxLength: 120
   });
   res.type('text/xml').send(response.toString());
 });

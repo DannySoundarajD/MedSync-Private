@@ -1,24 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:shimmer/shimmer.dart';
+import 'sos_map_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../providers/health_provider.dart';
+import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 import '../providers/auth_provider.dart' as local_auth;
 import 'registration_screen.dart';
 import 'token_confirmation_screen.dart';
 import 'chat_screen.dart';
 import 'slot_booking_screen.dart';
-import 'profile_screen.dart';
-import 'main_shell.dart';
+import 'medical_passport_screen.dart';
 import '../services/pdf_service.dart';
-import '../theme/app_theme.dart';
+import '../models/patient_model.dart';
 
 class PatientDashboardScreen extends StatelessWidget {
-  const PatientDashboardScreen({super.key, this.onNavigateToProfile});
+  const PatientDashboardScreen({
+    super.key,
+    this.onNavigateToProfile,
+    this.onNavigateToAppointments,
+  });
 
   final VoidCallback? onNavigateToProfile;
+  final VoidCallback? onNavigateToAppointments;
 
   Widget _buildAvailableSlotsRow(BuildContext context) {
     return FutureBuilder<QuerySnapshot>(
@@ -26,17 +32,29 @@ class PatientDashboardScreen extends StatelessWidget {
           .collection('slots')
           .where('assignmentStatus', isEqualTo: 'approved')
           .where('isAvailable', isEqualTo: true)
-          .limit(10)
           .get(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox(
-            height: 100,
-            child: Center(
-              child: CircularProgressIndicator(
-                color: _lavenderDeep,
-                strokeWidth: 2,
-              ),
+          return SizedBox(
+            height: 160,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: 3,
+              padding: const EdgeInsets.only(right: 20),
+              itemBuilder: (context, index) {
+                return Shimmer.fromColors(
+                  baseColor: _lavenderPale,
+                  highlightColor: _white,
+                  child: Container(
+                    width: 190,
+                    margin: const EdgeInsets.only(right: 12),
+                    decoration: BoxDecoration(
+                      color: _white,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                  ),
+                );
+              },
             ),
           );
         }
@@ -45,13 +63,18 @@ class PatientDashboardScreen extends StatelessWidget {
         final docs =
             snapshot.data?.docs.where((doc) {
               try {
-                final dt = DateTime.parse(doc.get('dateTime'));
+                final data = doc.data() as Map<String, dynamic>;
+                final String endStr = data['endTime'] ?? data['dateTime'];
+                final dt = DateTime.parse(endStr);
                 return dt.isAfter(now);
               } catch (e) {
                 return false;
               }
             }).toList() ??
             [];
+
+        // Optionally limit to top 10 after filtering
+        if (docs.length > 10) docs.length = 10;
 
         if (docs.isEmpty) {
           return Container(
@@ -210,9 +233,7 @@ class PatientDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<local_auth.AuthProvider>(context);
-    final health = Provider.of<HealthProvider>(context);
     final user = auth.currentUser;
-    final patient = health.currentPatient;
 
     return Scaffold(
       backgroundColor: _lavenderBg,
@@ -260,15 +281,50 @@ class PatientDashboardScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                                const SizedBox(height: 16),
+                                // ── Medical Passport Card ────────────────────
+                                _buildActionCard(
+                                  context,
+                                  title: 'Medical Passport',
+                                  subtitle: 'Share your verified health summary',
+                                  icon: Icons.assignment_ind_rounded,
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const MedicalPassportScreen(),
+                                    ),
+                                  ),
+                                ),
                                 const SizedBox(height: 28),
 
-                                // ── Active Token ─────────────────────────────
-                                if (patient != null && patient.tokenId != null) ...[
-                                  _buildSectionTitle('Active Token'),
-                                  const SizedBox(height: 12),
-                                  _buildTokenCard(context, patient),
-                                  const SizedBox(height: 28),
-                                ],
+                                // ── Active Token (Real-time) ──────────────────
+                                if (user != null)
+                                  StreamBuilder<DocumentSnapshot>(
+                                    stream: FirebaseFirestore.instance
+                                        .collection('patients')
+                                        .doc(user.uid)
+                                        .snapshots(),
+                                    builder: (context, snapshot) {
+                                      if (snapshot.hasData && snapshot.data!.exists) {
+                                        final data = snapshot.data!.data() as Map<String, dynamic>;
+                                        final tokenId = data['tokenId'] as String?;
+                                        if (tokenId != null && tokenId.isNotEmpty) {
+                                          final tempPatient = PatientDetails.fromJson(data);
+                                          // Removed WidgetsBinding callback to prevent infinite rebuilds
+                                          return Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              _buildSectionTitle('Active Token'),
+                                              const SizedBox(height: 12),
+                                              _buildTokenCard(context, tempPatient),
+                                              const SizedBox(height: 28),
+                                            ],
+                                          );
+                                        }
+                                      }
+                                      return const SizedBox.shrink();
+                                    },
+                                  ),
 
                                 // ── Available Slots ─────────────────────────────
                                 _buildSectionTitle('Available Slots'),
@@ -277,8 +333,11 @@ class PatientDashboardScreen extends StatelessWidget {
                                 const SizedBox(height: 28),
 
                                 // ── Appointments ─────────────────────────────
-                                _buildSectionTitle('Your Appointments'),
-                                const SizedBox(height: 12),
+                                _buildSectionTitle(
+                                  'Your Appointments',
+                                  onSeeAll: onNavigateToAppointments,
+                                ),
+                                const SizedBox(height: 8),
                                 _buildAppointmentsList(context, user),
                                 const SizedBox(height: 32),
                               ],
@@ -385,9 +444,38 @@ class PatientDashboardScreen extends StatelessWidget {
                 ],
               ),
 
-              // Notification + Avatar
+              // Notification + Avatar + SOS
               Row(
                 children: [
+                  InkWell(
+                    onTap: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const SOSMapScreen()));
+                    },
+                    borderRadius: BorderRadius.circular(13),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(
+                          color: Colors.redAccent.withValues(alpha: 0.5),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'SOS',
+                          style: TextStyle(
+                            color: Colors.redAccent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   Container(
                     width: 42,
                     height: 42,
@@ -537,7 +625,7 @@ class PatientDashboardScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '+15046887165',
+                              '+13365301201',
                               style: GoogleFonts.manrope(
                                 color: _white,
                                 fontSize: 14,
@@ -553,11 +641,7 @@ class PatientDashboardScreen extends StatelessWidget {
                         child: InkWell(
                           onTap: () async {
                             try {
-                              final Uri phoneUri = Uri.parse('tel:+15046887165');
-                              await launchUrl(
-                                phoneUri,
-                                mode: LaunchMode.externalApplication,
-                              );
+                              await FlutterPhoneDirectCaller.callNumber('+13365301201');
                             } catch (e) {
                               // Show error message to user
                               if (context.mounted) {
@@ -626,27 +710,59 @@ class PatientDashboardScreen extends StatelessWidget {
   }
 
   // ── Section Title ───────────────────────────────────────────────────
-  Widget _buildSectionTitle(String title) {
+  Widget _buildSectionTitle(String title, {VoidCallback? onSeeAll}) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Container(
-          width: 4,
-          height: 18,
-          decoration: BoxDecoration(
-            color: _lavenderDeep,
-            borderRadius: BorderRadius.circular(2),
-          ),
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 18,
+              decoration: BoxDecoration(
+                color: _lavenderDeep,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              title,
+              style: GoogleFonts.manrope(
+                color: _textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: 17,
+                letterSpacing: -0.2,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Text(
-          title,
-          style: GoogleFonts.manrope(
-            color: _textPrimary,
-            fontWeight: FontWeight.w700,
-            fontSize: 17,
-            letterSpacing: -0.2,
+        if (onSeeAll != null)
+          InkWell(
+            onTap: onSeeAll,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'View All',
+                    style: GoogleFonts.manrope(
+                      color: _lavenderDeep,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 11,
+                    color: _lavenderDeep,
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -746,7 +862,7 @@ class PatientDashboardScreen extends StatelessWidget {
         onTap: () => Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => const TokenConfirmationScreen(),
+            builder: (context) => TokenConfirmationScreen(patient: patient as PatientDetails),
           ),
         ),
         borderRadius: BorderRadius.circular(20),
@@ -860,17 +976,26 @@ class PatientDashboardScreen extends StatelessWidget {
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox(
-            width: double.infinity,
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(
-                child: CircularProgressIndicator(
-                  color: _lavenderDeep,
-                  strokeWidth: 2.5,
+          return ListView.separated(
+            padding: EdgeInsets.zero,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 2,
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            itemBuilder: (context, index) {
+              return Shimmer.fromColors(
+                baseColor: _lavenderPale,
+                highlightColor: _white,
+                child: Container(
+                  height: 120,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: _white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           );
         }
         final docs = snapshot.data?.docs ?? [];
@@ -912,13 +1037,15 @@ class PatientDashboardScreen extends StatelessWidget {
             ),
           );
         }
+        final displayDocs = docs.take(2).toList();
         return ListView.separated(
+          padding: EdgeInsets.zero,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: docs.length,
+          itemCount: displayDocs.length,
           separatorBuilder: (_, _) => const SizedBox(height: 14),
           itemBuilder: (context, index) {
-            final appt = docs[index].data() as Map<String, dynamic>;
+            final appt = displayDocs[index].data() as Map<String, dynamic>;
             return _buildAppointmentCard(context, appt);
           },
         );
@@ -933,6 +1060,8 @@ class PatientDashboardScreen extends StatelessWidget {
   ) {
     final String? timeStr = appt['time']?.toString();
     final DateTime time = timeStr != null && timeStr.isNotEmpty ? DateTime.parse(timeStr) : DateTime.now();
+    final String? endTimeStr = appt['endTime']?.toString();
+    final DateTime? endTime = endTimeStr != null && endTimeStr.isNotEmpty ? DateTime.parse(endTimeStr) : null;
     final auth = Provider.of<local_auth.AuthProvider>(context, listen: false);
 
     return Container(
@@ -942,138 +1071,171 @@ class PatientDashboardScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              // Date block
-              Container(
-                width: 54,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: _lavenderPale,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: _lavenderLight, width: 1),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      DateFormat('MMM').format(time).toUpperCase(),
-                      style: GoogleFonts.manrope(
-                        color: _lavenderDeep,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      DateFormat('d').format(time),
-                      style: GoogleFonts.manrope(
-                        color: _textPrimary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Dr. ${_ensureString(appt['doctorName']).isNotEmpty ? _ensureString(appt['doctorName']) : 'Doctor'}',
-                      style: GoogleFonts.manrope(
-                        color: _textPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 13,
-                          color: _textTertiary,
-                        ),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            _ensureString(appt['hospitalName']).isNotEmpty ? _ensureString(appt['hospitalName']) : 'Unknown Hospital',
-                            style: GoogleFonts.manrope(
-                              color: _textTertiary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.schedule_rounded,
-                          size: 13,
-                          color: _lavenderDeep,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          DateFormat('hh:mm a').format(time),
-                          style: GoogleFonts.manrope(
-                            color: _lavenderDeep,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Chat button
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: _lavenderPale,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _lavenderLight, width: 1),
-                ),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.forum_outlined,
-                    color: _lavenderDeep,
-                    size: 18,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Date block
+                Container(
+                  width: 54,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
                   ),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ChatScreen(
-                          otherUserId: _ensureString(appt['doctorId']).isNotEmpty ? _ensureString(appt['doctorId']) : '',
-                          otherUserName: _ensureString(appt['doctorName']).isNotEmpty ? _ensureString(appt['doctorName']) : 'Doctor',
-                          myName: auth.currentUser?.name ?? 'Patient',
+                  decoration: BoxDecoration(
+                    color: _lavenderPale,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _lavenderLight, width: 1),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        DateFormat('MMM').format(time).toUpperCase(),
+                        style: GoogleFonts.manrope(
+                          color: _lavenderDeep,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
                         ),
                       ),
-                    );
-                  },
-                  padding: EdgeInsets.zero,
+                      const SizedBox(height: 2),
+                      Text(
+                        DateFormat('d').format(time),
+                        style: GoogleFonts.manrope(
+                          color: _textPrimary,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              _buildStatusBadge(appt['status']),
-            ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Dr. ${_ensureString(appt['doctorName']).isNotEmpty ? _ensureString(appt['doctorName']) : 'Doctor'}',
+                        style: GoogleFonts.manrope(
+                          color: _textPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 13,
+                            color: _textTertiary,
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              _ensureString(appt['hospitalName']).isNotEmpty ? _ensureString(appt['hospitalName']) : 'Unknown Hospital',
+                              style: GoogleFonts.manrope(
+                                color: _textTertiary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w400,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 13,
+                            color: _lavenderDeep,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              endTime != null
+                                  ? '${DateFormat('hh:mm a').format(time)} - ${DateFormat('hh:mm a').format(endTime)}'
+                                  : DateFormat('hh:mm a').format(time),
+                              style: GoogleFonts.manrope(
+                                color: _lavenderDeep,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           if (appt['status'] == 'resolved_remote') ...[
             const SizedBox(height: 16),
             _buildPrescriptionSection(appt),
           ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              // Chat button
+              Expanded(
+                child: Container(
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: _lavenderPale,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _lavenderLight, width: 1),
+                  ),
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ChatScreen(
+                            otherUserId: _ensureString(appt['doctorId']).isNotEmpty ? _ensureString(appt['doctorId']) : '',
+                            otherUserName: _ensureString(appt['doctorName']).isNotEmpty ? _ensureString(appt['doctorName']) : 'Doctor',
+                            myName: auth.currentUser?.name ?? 'Patient',
+                          ),
+                        ),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.forum_outlined,
+                          color: _lavenderDeep,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'CHAT',
+                          style: GoogleFonts.manrope(
+                            color: _lavenderDeep,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildStatusBadge(appt['status']),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -1224,24 +1386,25 @@ class PatientDashboardScreen extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      height: 38,
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
+      alignment: Alignment.center,
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: color, size: 12),
-          const SizedBox(width: 4),
+          Icon(icon, color: color, size: 14),
+          const SizedBox(width: 6),
           Text(
             label,
             style: GoogleFonts.manrope(
               color: color,
-              fontSize: 9,
+              fontSize: 10,
               fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
+              letterSpacing: 0.8,
             ),
           ),
         ],

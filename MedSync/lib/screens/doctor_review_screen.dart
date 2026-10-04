@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -5,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/pdf_service.dart';
 import '../providers/auth_provider.dart';
 import '../services/audit_service.dart';
+import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
 
 class DoctorReviewScreen extends StatefulWidget {
   final String appointmentId;
@@ -22,6 +24,7 @@ class DoctorReviewScreen extends StatefulWidget {
 
 class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
   late TextEditingController _opinionController;
+  late ScrollController _scrollController;
   bool _isSubmitting = false;
 
   // ── Shared Clinical Palette ──────────────────────────────────────
@@ -42,6 +45,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
     _opinionController = TextEditingController(
       text: widget.appointmentData['doctor_opinion'] ?? '',
     );
+    _scrollController = ScrollController();
 
     // HIPAA §164.312(b): Audit log when Doctor views patient PHI/appointment
     AuditService.log(
@@ -79,6 +83,24 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
         extra: {'status_changed_to': status},
       );
 
+      if (status == 'confirmed') {
+        final patientId = widget.appointmentData['patientId'];
+        if (patientId != null) {
+          final priorityStr = widget.appointmentData['priority']?.toString().toUpperCase() ?? 'GREEN';
+          final String newToken = priorityStr == 'RED' 
+              ? 'SOS-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}'
+              : 'Q-${DateTime.now().millisecondsSinceEpoch.toString().substring(10)}';
+          
+          await FirebaseFirestore.instance.collection('patients').doc(patientId).update({
+            'tokenId': newToken,
+          });
+
+          await FirebaseFirestore.instance.collection('appointments').doc(widget.appointmentId).update({
+            'tokenId': newToken,
+          });
+        }
+      }
+
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -99,162 +121,169 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
 
     return Scaffold(
       backgroundColor: _deepSurface,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(kToolbarHeight),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
               colors: [Color(0xFF0D47A1), Color(0xFF1565C0), Color(0xFF1976D2)],
             ),
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
             boxShadow: [
               BoxShadow(
-                color: Color(0x441565C0),
-                blurRadius: 12,
-                offset: Offset(0, 4),
+                color: const Color(0xFF1565C0).withValues(alpha: 0.3),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
+        ),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+        ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.manage_search_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'AI Triage Review',
+                style: GoogleFonts.manrope(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12.0, top: 8.0, bottom: 8.0),
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: IconButton(
+                icon: const Icon(
+                  Icons.picture_as_pdf_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                tooltip: 'View Prescription PDF',
+                onPressed: () {
+                  final currentData = Map<String, dynamic>.from(appt);
+                  currentData['doctor_opinion'] = _opinionController.text;
+                  PdfService.generatePrescriptionPdf(
+                    appointmentData: currentData,
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            20 + MediaQuery.of(context).padding.bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildPatientHeader(appt),
+              const SizedBox(height: 24),
+              _buildSectionHeader(
+                'AI Analysis',
+                Icons.auto_awesome_rounded,
+                _accentBlue,
+              ),
+              const SizedBox(height: 12),
+              _buildAIAnalysisCard(appt),
+              const SizedBox(height: 24),
+              _buildSectionHeader(
+                "Doctor's Opinion",
+                Icons.edit_note_rounded,
+                _warningAmber,
+              ),
+              const SizedBox(height: 12),
+              _buildOpinionField(),
+              const SizedBox(height: 28),
+              _buildSectionHeader(
+                'Actions',
+                Icons.touch_app_rounded,
+                _successGreen,
+              ),
+              const SizedBox(height: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                    onPressed: () => Navigator.pop(context),
+                  _buildActionButton(
+                    'Approve Advice',
+                    Icons.task_alt_rounded,
+                    _successGreen,
+                    () => _updateStatus('resolved_remote'),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.manage_search_rounded,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'AI Triage Review',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: IconButton(
-                      icon: const Icon(
-                        Icons.picture_as_pdf_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                      tooltip: 'View Prescription PDF',
-                      onPressed: () {
-                        final currentData = Map<String, dynamic>.from(appt);
-                        currentData['doctor_opinion'] = _opinionController.text;
-                        PdfService.generatePrescriptionPdf(
-                          appointmentData: currentData,
-                        );
-                      },
-                    ),
+                  const SizedBox(height: 12),
+                  _buildActionButton(
+                    'Invite to Clinic',
+                    Icons.calendar_month_rounded,
+                    _accentBlue,
+                    () => _updateStatus('confirmed'),
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildPatientHeader(appt),
-            const SizedBox(height: 24),
-            _buildSectionHeader(
-              'AI Analysis',
-              Icons.auto_awesome_rounded,
-              _accentBlue,
-            ),
-            const SizedBox(height: 12),
-            _buildAIAnalysisCard(appt),
-            const SizedBox(height: 24),
-            _buildSectionHeader(
-              "Doctor's Opinion",
-              Icons.edit_note_rounded,
-              _warningAmber,
-            ),
-            const SizedBox(height: 12),
-            _buildOpinionField(),
-            const SizedBox(height: 28),
-            _buildSectionHeader(
-              'Actions',
-              Icons.touch_app_rounded,
-              _successGreen,
-            ),
-            const SizedBox(height: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+              if (appt['type'] == 'voice_call') ...[
+                const SizedBox(height: 12),
                 _buildActionButton(
-                  'Approve Advice',
-                  Icons.task_alt_rounded,
-                  _successGreen,
-                  () => _updateStatus('resolved_remote'),
-                ),
-                const SizedBox(height: 10),
-                _buildActionButton(
-                  'Invite to Clinic',
-                  Icons.calendar_month_rounded,
-                  _accentBlue,
-                  () => _updateStatus('confirmed'),
+                  'CALL PATIENT',
+                  Icons.phone_rounded,
+                  _warningAmber,
+                  () async {
+                    final phone =
+                        appt['patientPhone'] ??
+                        appt['patientId']?.replaceAll('voice_', '') ??
+                        '';
+                    await FlutterPhoneDirectCaller.callNumber(phone);
+                  },
+                  fullWidth: true,
                 ),
               ],
-            ),
-            if (appt['type'] == 'voice_call') ...[
               const SizedBox(height: 12),
-              _buildActionButton(
-                'CALL PATIENT',
-                Icons.phone_rounded,
-                _warningAmber,
-                () {
-                  final phone =
-                      appt['patientPhone'] ??
-                      appt['patientId']?.replaceAll('voice_', '') ??
-                      '';
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text('Dialing $phone...')));
-                },
-                fullWidth: true,
+              _buildOutlineButton(
+                'Reject / Cancel',
+                Icons.cancel_outlined,
+                _emergencyRed,
+                () => _updateStatus('rejected'),
               ),
+              const SizedBox(height: 4),
             ],
-            const SizedBox(height: 12),
-            _buildOutlineButton(
-              'Reject / Cancel',
-              Icons.cancel_outlined,
-              _emergencyRed,
-              () => _updateStatus('rejected'),
-            ),
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
       ),
     );
@@ -298,7 +327,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                 alignment: Alignment.center,
                 child: Text(
                   appt['patientName']?[0] ?? 'P',
-                  style: const TextStyle(
+                  style: GoogleFonts.manrope(
                     color: _primaryBlue,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -312,12 +341,15 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          appt['patientName'] ?? 'Unknown',
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: _textPrimary,
+                        Flexible(
+                          child: Text(
+                            appt['patientName'] ?? 'Unknown',
+                            style: GoogleFonts.manrope(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: _textPrimary,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -327,7 +359,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                     const SizedBox(height: 3),
                     Text(
                       'Age: ${appt['patientAge'] ?? '--'}  •  History: ${appt['patientHistory'] ?? '--'}',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         color: _textMuted,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -357,7 +389,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                       const SizedBox(width: 4),
                       Text(
                         'VOICE',
-                        style: TextStyle(
+                        style: GoogleFonts.manrope(
                           color: _warningAmber,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -375,9 +407,9 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
             children: [
               Icon(Icons.sick_rounded, color: _textMuted, size: 14),
               const SizedBox(width: 8),
-              const Text(
+              Text(
                 'Reported Symptoms:',
-                style: TextStyle(
+                style: GoogleFonts.manrope(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                   color: _textPrimary,
@@ -388,7 +420,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
           const SizedBox(height: 6),
           Text(
             appt['patientSymptoms'] ?? 'None',
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               color: _textMuted,
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -405,9 +437,9 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               children: [
                 Icon(Icons.translate_rounded, color: _accentBlue, size: 14),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'English Translation:',
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                     color: _textPrimary,
@@ -425,7 +457,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               ),
               child: Text(
                 appt['patientSymptomsEn'] ?? '',
-                style: const TextStyle(
+                style: GoogleFonts.manrope(
                   color: _textMuted,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -443,9 +475,9 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               children: [
                 Icon(Icons.mic_rounded, color: _warningAmber, size: 14),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'Voice Transcript (Original):',
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                     color: _textPrimary,
@@ -465,7 +497,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               ),
               child: Text(
                 appt['voiceTranscript'] ?? '',
-                style: const TextStyle(
+                style: GoogleFonts.manrope(
                   color: _textMuted,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -484,9 +516,9 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               children: [
                 Icon(Icons.translate_rounded, color: _accentBlue, size: 14),
                 const SizedBox(width: 8),
-                const Text(
+                Text(
                   'Voice Transcript (English):',
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                     color: _textPrimary,
@@ -504,7 +536,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
               ),
               child: Text(
                 appt['voiceTranscriptEn'] ?? '',
-                style: const TextStyle(
+                style: GoogleFonts.manrope(
                   color: _textMuted,
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -541,7 +573,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: _textPrimary,
@@ -638,7 +670,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
             Flexible(
               child: Text(
                 label,
-                style: TextStyle(
+                style: GoogleFonts.manrope(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: color,
@@ -651,7 +683,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
         const SizedBox(height: 6),
         Text(
           displayValue,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _textPrimary,
             height: 1.5,
             fontSize: 13,
@@ -679,14 +711,14 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
       child: TextField(
         controller: _opinionController,
         maxLines: 5,
-        style: const TextStyle(
+        style: GoogleFonts.manrope(
           color: _textPrimary,
           fontSize: 14,
           fontWeight: FontWeight.w500,
         ),
         decoration: InputDecoration(
           hintText: 'Enter your medical advice or changes to AI suggestion...',
-          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
           filled: true,
           fillColor: _cardSurface,
           prefixIcon: const Padding(
@@ -755,7 +787,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
                   Flexible(
                     child: Text(
                       label,
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),
@@ -795,7 +827,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
             Flexible(
               child: Text(
                 label,
-                style: TextStyle(
+                style: GoogleFonts.manrope(
                   color: color,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
@@ -848,7 +880,7 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(
+            style: GoogleFonts.manrope(
               color: color,
               fontSize: 10,
               fontWeight: FontWeight.w800,
@@ -863,6 +895,8 @@ class _DoctorReviewScreenState extends State<DoctorReviewScreen> {
   @override
   void dispose() {
     _opinionController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 }
+

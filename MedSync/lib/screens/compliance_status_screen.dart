@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -6,7 +7,9 @@ import '../services/audit_service.dart';
 import 'hipaa_data_entry_screen.dart';
 
 class ComplianceStatusScreen extends StatefulWidget {
-  const ComplianceStatusScreen({super.key});
+  final VoidCallback? onNavigateToHIPAA;
+
+  const ComplianceStatusScreen({super.key, this.onNavigateToHIPAA});
 
   @override
   State<ComplianceStatusScreen> createState() => _ComplianceStatusScreenState();
@@ -60,7 +63,7 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                       return Center(
                         child: Text(
                           'Error: ${snapshot.error}',
-                          style: const TextStyle(color: Colors.red),
+                          style: GoogleFonts.manrope(color: Colors.red),
                         ),
                       );
                     }
@@ -124,12 +127,12 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                                 size: 40,
                               ),
                             ),
-                            const SizedBox(height: 16),
+                            SizedBox(height: 16),
                             Text(
                               _filterStatus == 'all'
                                   ? 'No medical records found.'
                                   : 'No $_filterStatus records.',
-                              style: const TextStyle(
+                              style: GoogleFonts.manrope(
                                 color: _textMuted,
                                 fontSize: 15,
                               ),
@@ -155,7 +158,10 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                         _buildSummaryBar(total, approved, complianceScore),
                         Expanded(
                           child: ListView.builder(
-                            padding: const EdgeInsets.all(20),
+                            physics: const BouncingScrollPhysics(
+                              parent: AlwaysScrollableScrollPhysics(),
+                            ),
+                            padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
                             itemCount: docs.length,
                             itemBuilder: (context, index) {
                               final record =
@@ -178,17 +184,27 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
           ),
         ),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: _tealPrimary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'New Record',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const HIPAADataEntryScreen()),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 80.0, right: 8.0),
+        child: FloatingActionButton.extended(
+          backgroundColor: _tealPrimary,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.add_rounded),
+          label: Text(
+            'New Record',
+            style: GoogleFonts.manrope(fontWeight: FontWeight.w700),
+          ),
+          onPressed: () {
+            if (widget.onNavigateToHIPAA != null) {
+              widget.onNavigateToHIPAA!();
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HIPAADataEntryScreen()),
+              );
+            }
+          },
         ),
       ),
     );
@@ -196,7 +212,7 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
 
   // ── Filter Tabs ──
   Widget _buildFilterTabs() {
-    const tabs = [
+    final tabs = [
       ('all', 'All'),
       ('pending', 'Pending'),
       ('approved', 'Approved'),
@@ -226,7 +242,7 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                 child: Text(
                   tab.$2,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     color: isActive ? Colors.white : _textMuted,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -283,16 +299,16 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
       children: [
         Text(
           value,
-          style: TextStyle(
+          style: GoogleFonts.manrope(
             color: color,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _textMuted,
             fontSize: 10,
             fontWeight: FontWeight.w600,
@@ -341,18 +357,6 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Coloured status bar
-          Container(
-            height: 4,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [statusColor, statusColor.withValues(alpha: 0.4)],
-              ),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(18),
-              ),
-            ),
-          ),
 
           Padding(
             padding: const EdgeInsets.all(16),
@@ -366,7 +370,7 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                     Expanded(
                       child: Text(
                         record['patientName'] ?? 'Unknown Patient',
-                        style: const TextStyle(
+                        style: GoogleFonts.manrope(
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                           color: _textPrimary,
@@ -390,10 +394,10 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(statusIcon, color: statusColor, size: 11),
-                          const SizedBox(width: 5),
+                          SizedBox(width: 5),
                           Text(
                             _formatStatus(status),
-                            style: TextStyle(
+                            style: GoogleFonts.manrope(
                               color: statusColor,
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -413,10 +417,10 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                       size: 13,
                       color: _textMuted,
                     ),
-                    const SizedBox(width: 6),
+                    SizedBox(width: 6),
                     Text(
                       'Dr. ${record['doctorName'] ?? 'N/A'}',
-                      style: const TextStyle(color: _textMuted, fontSize: 13),
+                      style: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
                     ),
                   ],
                 ),
@@ -443,11 +447,11 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                           size: 12,
                           color: _tealPrimary,
                         ),
-                        const SizedBox(width: 6),
+                        SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             '${record['diagnosis']}',
-                            style: const TextStyle(
+                            style: GoogleFonts.manrope(
                               color: _textPrimary,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -497,10 +501,10 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
 
                 // Clinical notes
                 if ((record['clinical_notes'] ?? '').toString().isNotEmpty) ...[
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Text(
                     'Notes: ${record['clinical_notes']}',
-                    style: const TextStyle(
+                    style: GoogleFonts.manrope(
                       color: _textMuted,
                       fontSize: 12,
                       fontStyle: FontStyle.italic,
@@ -524,7 +528,7 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
                             Icon(
                               Icons.rate_review_rounded,
@@ -534,7 +538,7 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                             SizedBox(width: 6),
                             Text(
                               'DOCTOR FEEDBACK',
-                              style: TextStyle(
+                              style: GoogleFonts.manrope(
                                 color: Colors.redAccent,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
@@ -543,10 +547,10 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: 6),
                         Text(
                           '$doctorAdvice',
-                          style: const TextStyle(
+                          style: GoogleFonts.manrope(
                             color: _textPrimary,
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
@@ -567,10 +571,10 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                         size: 11,
                         color: _textMuted,
                       ),
-                      const SizedBox(width: 4),
+                      SizedBox(width: 4),
                       Text(
                         'Logged: ${_formatTimestamp(record['createdAt'])}',
-                        style: const TextStyle(color: _textMuted, fontSize: 10),
+                        style: GoogleFonts.manrope(color: _textMuted, fontSize: 10),
                       ),
                     ],
                   ),
@@ -578,7 +582,7 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
 
                 // Re-upload button
                 if (status == 'rejected_needs_reupload') ...[
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -608,9 +612,9 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
                           ),
                         ),
                         icon: const Icon(Icons.upload_rounded, size: 14),
-                        label: const Text(
+                        label: Text(
                           'RE-UPLOAD',
-                          style: TextStyle(
+                          style: GoogleFonts.manrope(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -631,7 +635,9 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
 
   PreferredSizeWidget _buildTealAppBar() {
     return PreferredSize(
-      preferredSize: const Size.fromHeight(kToolbarHeight),
+      preferredSize: Size.fromHeight(
+        kToolbarHeight + MediaQuery.of(context).padding.top,
+      ),
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -639,49 +645,69 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(28),
+            bottomRight: Radius.circular(28),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Color(0x55004D40),
-              blurRadius: 12,
-              offset: Offset(0, 4),
+              color: Color(0x40004D40),
+              blurRadius: 20,
+              offset: Offset(0, 8),
             ),
           ],
         ),
         child: SafeArea(
+          bottom: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                IconButton(
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                ),
                 Container(
-                  padding: const EdgeInsets.all(7),
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                      width: 1.2,
+                    ),
                   ),
                   child: const Icon(
                     Icons.verified_user_rounded,
                     color: Colors.white,
-                    size: 20,
+                    size: 22,
                   ),
                 ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Compliance Monitoring',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                    ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Compliance Monitoring',
+                        style: GoogleFonts.manrope(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'HIPAA patient record status',
+                        style: GoogleFonts.manrope(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -697,16 +723,16 @@ class _ComplianceStatusScreenState extends State<ComplianceStatusScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _textMuted,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _tealPrimary,
             fontSize: 12,
             fontWeight: FontWeight.w700,

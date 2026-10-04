@@ -69,6 +69,8 @@ class AuthService {
         capacity: userData?.capacity,
         website: userData?.website,
         relatedDoctorIds: userData?.relatedDoctorIds,
+        isActive: userData?.isActive,
+        location: userData?.location,
       );
 
       await _firestore
@@ -113,6 +115,14 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    try {
+      final user = _auth.currentUser;
+      if (user != null) {
+        await _firestore.collection('users').doc(user.uid).update({'isActive': false});
+      }
+    } catch (e) {
+      debugPrint('Error updating isActive on sign out: $e');
+    }
     await _auth.signOut();
   }
 
@@ -143,6 +153,19 @@ class AuthService {
     } catch (e) {
       debugPrint('AuthService getAllHospitals Error: $e');
       return [];
+    }
+  }
+
+  Future<void> updateActiveStatus(String uid, bool isActive, {Map<String, dynamic>? location}) async {
+    try {
+      final data = <String, dynamic>{'isActive': isActive};
+      if (location != null) {
+        data['location'] = location;
+      }
+      await _firestore.collection('users').doc(uid).update(data);
+    } catch (e) {
+      debugPrint('AuthService updateActiveStatus Error: $e');
+      rethrow;
     }
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -216,8 +217,10 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
       backgroundColor: _bgWhite,
       appBar: _buildTealAppBar(),
       body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(24),
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1200),
@@ -240,18 +243,18 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
                         color: Colors.red.withValues(alpha: 0.2),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.shield_rounded,
                           color: Colors.redAccent,
                           size: 18,
                         ),
-                        SizedBox(width: 10),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             'RESTRICTED ACCESS — HIPAA COMPLIANT SYSTEM\nThis entry is audit-logged and encrypted.',
-                            style: TextStyle(
+                            style: GoogleFonts.manrope(
                               color: Colors.redAccent,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
@@ -308,10 +311,10 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
                     Icons.favorite_rounded,
                     Colors.redAccent,
                   ),
-                  const SizedBox(height: 6),
+                  SizedBox(height: 6),
                   Text(
                     'Optional but recommended for complete HIPAA records.',
-                    style: TextStyle(color: _textMuted, fontSize: 11),
+                    style: GoogleFonts.manrope(color: _textMuted, fontSize: 11),
                   ),
                   const SizedBox(height: 14),
                   Row(
@@ -383,7 +386,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
                     maxLines: 4,
                     required: false,
                   ),
-                  const SizedBox(height: 40),
+                  SizedBox(height: 40),
 
                   // ── Submit ──
                   SizedBox(
@@ -417,7 +420,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
                         _isLoading
                             ? 'SUBMITTING...'
                             : 'SUBMIT FOR DOCTOR REVIEW',
-                        style: const TextStyle(
+                        style: GoogleFonts.manrope(
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                           letterSpacing: 0.4,
@@ -463,7 +466,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
         initialValue: _selectedPatientId,
         dropdownColor: _cardWhite,
         isExpanded: true,
-        style: const TextStyle(color: _textPrimary, fontSize: 14),
+        style: GoogleFonts.manrope(color: _textPrimary, fontSize: 14),
         items: _patients
             .map(
               (p) => DropdownMenuItem<String>(
@@ -488,7 +491,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
           hintText: _patients.isEmpty
               ? 'No patients registered yet'
               : 'Select registered patient',
-          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
           prefixIcon: const Icon(
             Icons.person_search_rounded,
             color: _tealPrimary,
@@ -521,7 +524,9 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
 
   PreferredSizeWidget _buildTealAppBar() {
     return PreferredSize(
-      preferredSize: const Size.fromHeight(kToolbarHeight),
+      preferredSize: Size.fromHeight(
+        kToolbarHeight + MediaQuery.of(context).padding.top,
+      ),
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -529,49 +534,69 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(28),
+            bottomRight: Radius.circular(28),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Color(0x55004D40),
-              blurRadius: 12,
-              offset: Offset(0, 4),
+              color: Color(0x40004D40),
+              blurRadius: 20,
+              offset: Offset(0, 8),
             ),
           ],
         ),
         child: SafeArea(
+          bottom: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                IconButton(
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                ),
                 Container(
-                  padding: const EdgeInsets.all(7),
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                      width: 1.2,
+                    ),
                   ),
                   child: const Icon(
                     Icons.health_and_safety_rounded,
                     color: Colors.white,
-                    size: 20,
+                    size: 22,
                   ),
                 ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'HIPAA Patient Entry',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                    ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'HIPAA Patient Entry',
+                        style: GoogleFonts.manrope(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Secure & audit-logged data entry',
+                        style: GoogleFonts.manrope(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -606,10 +631,10 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
           ),
           child: Icon(icon, color: color, size: 15),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: _textPrimary,
@@ -652,7 +677,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
         keyboardType: type,
         maxLines: maxLines,
         enabled: enabled,
-        style: TextStyle(
+        style: GoogleFonts.manrope(
           color: enabled ? _textPrimary : _textMuted,
           fontSize: 14,
           fontWeight: FontWeight.w500,
@@ -662,7 +687,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
             : null,
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
           prefixIcon: maxLines == 1
               ? Icon(icon, color: _tealPrimary, size: 20)
               : null,
@@ -719,7 +744,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
         initialValue: _selectedDoctorId,
         dropdownColor: _cardWhite,
         isExpanded: true,
-        style: const TextStyle(color: _textPrimary, fontSize: 14),
+        style: GoogleFonts.manrope(color: _textPrimary, fontSize: 14),
         items: _doctors
             .map(
               (d) => DropdownMenuItem(
@@ -742,7 +767,7 @@ class _HIPAADataEntryScreenState extends State<HIPAADataEntryScreen> {
         validator: (v) => v == null ? 'Please select a doctor' : null,
         decoration: InputDecoration(
           hintText: 'Select Reviewing Doctor',
-          hintStyle: const TextStyle(color: _textMuted, fontSize: 13),
+          hintStyle: GoogleFonts.manrope(color: _textMuted, fontSize: 13),
           prefixIcon: const Icon(
             Icons.person_search_rounded,
             color: _tealPrimary,

@@ -1,3 +1,4 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:local_auth/local_auth.dart' as biometric_auth;
@@ -74,15 +75,88 @@ class _DoctorClinicalPatientListScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _deepSurface,
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: _deepSurface,
       appBar: AppBar(
-        title: const Text(
-          'Clinical Patient List',
-          style: TextStyle(fontSize: 16),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF0D47A1), Color(0xFF1565C0), Color(0xFF1976D2)],
+            ),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x441565C0),
+                blurRadius: 16,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
         ),
-        backgroundColor: _primaryBlue,
-        foregroundColor: Colors.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
+        ),
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12.0, top: 8.0, bottom: 8.0),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+              onPressed: () => Navigator.pop(context),
+            ),
+          ),
+        ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.people_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Clinical Patient List',
+              style: GoogleFonts.manrope(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
+            ),
+          ],
+        ),
+        bottom: TabBar(
+          indicatorColor: Colors.white,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white.withValues(alpha: 0.7),
+          labelStyle: GoogleFonts.manrope(fontWeight: FontWeight.w700, fontSize: 14),
+          unselectedLabelStyle: GoogleFonts.manrope(fontWeight: FontWeight.w600, fontSize: 14),
+          tabs: const [
+            Tab(text: 'Pending Approval'),
+            Tab(text: 'History'),
+          ],
+        ),
       ),
       body: Column(
         children: [
@@ -92,10 +166,10 @@ class _DoctorClinicalPatientListScreenState
             child: TextField(
               onChanged: (val) =>
                   setState(() => _searchQuery = val.toLowerCase().trim()),
-              style: const TextStyle(fontSize: 14),
+              style: GoogleFonts.manrope(fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Search patient by name or ID...',
-                hintStyle: TextStyle(
+                hintStyle: GoogleFonts.manrope(
                   color: _textMuted.withValues(alpha: 0.6),
                   fontSize: 14,
                 ),
@@ -124,66 +198,79 @@ class _DoctorClinicalPatientListScreenState
           ),
 
           Expanded(
-            child: StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('medical_records')
-                  .where('doctorId', isEqualTo: widget.currentDocUid)
-                  .where('status', isEqualTo: 'awaiting_doctor_validation')
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      color: _successGreen,
-                      strokeWidth: 2,
-                    ),
-                  );
-                }
-
-                // Fetch and filter documents
-                final allDocs = snapshot.data?.docs ?? [];
-                final docs = allDocs.where((doc) {
-                  if (_searchQuery.isEmpty) return true;
-                  final data = doc.data() as Map<String, dynamic>;
-                  final pName = (data['patientName'] ?? '')
-                      .toString()
-                      .toLowerCase();
-                  final pId = (data['patientId'] ?? '')
-                      .toString()
-                      .toLowerCase();
-                  return pName.contains(_searchQuery) ||
-                      pId.contains(_searchQuery);
-                }).toList();
-
-                if (docs.isEmpty) {
-                  return _buildEmptyState(
-                    _searchQuery.isEmpty
-                        ? 'No pending clinical patients'
-                        : 'No patients match your search',
-                    _searchQuery.isEmpty
-                        ? Icons.task_alt_rounded
-                        : Icons.search_off_rounded,
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  itemCount: docs.length,
-                  itemBuilder: (context, index) {
-                    final data = docs[index].data() as Map<String, dynamic>;
-                    return _buildMedicalReviewListTile(
-                      context,
-                      index,
-                      docs[index].id,
-                      data,
-                    );
-                  },
-                );
-              },
+            child: TabBarView(
+              children: [
+                _buildPatientList('awaiting_doctor_validation'),
+                _buildPatientList('finalized'),
+              ],
             ),
           ),
         ],
       ),
+    ));
+  }
+
+  Widget _buildPatientList(String statusStr) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('medical_records')
+          .where('doctorId', isEqualTo: widget.currentDocUid)
+          .where('status', isEqualTo: statusStr)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(
+              color: _successGreen,
+              strokeWidth: 2,
+            ),
+          );
+        }
+
+        // Fetch and filter documents
+        final allDocs = snapshot.data?.docs ?? [];
+        final docs = allDocs.where((doc) {
+          if (_searchQuery.isEmpty) return true;
+          final data = doc.data() as Map<String, dynamic>;
+          final pName = (data['patientName'] ?? '')
+              .toString()
+              .toLowerCase();
+          final pId = (data['patientId'] ?? '')
+              .toString()
+              .toLowerCase();
+          return pName.contains(_searchQuery) ||
+              pId.contains(_searchQuery);
+        }).toList();
+
+        if (docs.isEmpty) {
+          return _buildEmptyState(
+            _searchQuery.isEmpty
+                ? (statusStr == 'finalized'
+                    ? 'No approved patients'
+                    : 'No pending clinical patients')
+                : 'No patients match your search',
+            _searchQuery.isEmpty
+                ? (statusStr == 'finalized'
+                    ? Icons.history_rounded
+                    : Icons.task_alt_rounded)
+                : Icons.search_off_rounded,
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          itemCount: docs.length,
+          itemBuilder: (context, index) {
+            final data = docs[index].data() as Map<String, dynamic>;
+            return _buildMedicalReviewListTile(
+              context,
+              index,
+              docs[index].id,
+              data,
+            );
+          },
+        );
+      },
     );
   }
 
@@ -203,7 +290,7 @@ class _DoctorClinicalPatientListScreenState
           const SizedBox(height: 10),
           Text(
             message,
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               color: _textMuted,
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -226,87 +313,112 @@ class _DoctorClinicalPatientListScreenState
     }
     final patientId = data['patientId'] ?? 'N/A';
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      color: Colors.white, // Custom crisp white card color
-      surfaceTintColor: Colors.transparent, // Avoid material 3 elevation tint
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: _successGreen.withValues(alpha: 0.2),
-          width: 1,
-        ), // Light green border
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: _primaryBlue.withValues(alpha: 0.1),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _primaryBlue.withValues(alpha: 0.05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      elevation: 2,
-      shadowColor: _successGreen.withValues(alpha: 0.15),
       child: InkWell(
         onTap: () => _authenticateAndNavigate(
           context,
           DoctorMedicalReviewScreen(recordId: id, recordData: data),
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              // ── Number on the left ──
-              SizedBox(
-                width: 24,
-                child: Text(
-                  '${index + 1}.',
-                  style: TextStyle(
-                    color: _textMuted.withValues(alpha: 0.7),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 4),
-
-              // ── Patient Avatar ──
+              // Avatar with gradient
               Container(
-                width: 48,
-                height: 48,
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                  color: _successGreen.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
+                  gradient: const LinearGradient(
+                    colors: [_primaryBlue, Color(0xFF1976D2)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _primaryBlue.withValues(alpha: 0.25),
+                      blurRadius: 8,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   pName.isNotEmpty ? pName[0].toUpperCase() : 'P',
-                  style: const TextStyle(
-                    color: _successGreen,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                  style: GoogleFonts.manrope(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       pName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
+                      style: GoogleFonts.manrope(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
                         color: _textPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'ID: $patientId',
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.fingerprint_rounded,
+                          color: _textMuted,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            'ID: $patientId',
+                            style: GoogleFonts.manrope(
+                              color: _textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: _primaryBlue.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: _primaryBlue,
+                  size: 16,
                 ),
               ),
             ],

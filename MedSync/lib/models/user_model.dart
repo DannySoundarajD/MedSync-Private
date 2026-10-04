@@ -40,6 +40,8 @@ class MedSyncUser {
   // Active Management (Doctors/Staff)
   final String? department;
   final String? status; // Online, Offline, Leave
+  final bool? isActive; // Accepts SOS emergencies
+  final Map<String, dynamic>? location; // For geoflutterfire_plus (geohash & geopoint)
   final Map<String, dynamic>? performance;
 
   MedSyncUser({
@@ -72,6 +74,8 @@ class MedSyncUser {
     this.resources,
     this.department,
     this.status,
+    this.isActive,
+    this.location,
     this.performance,
   });
 
@@ -106,6 +110,8 @@ class MedSyncUser {
       'resources': resources,
       'department': department,
       'status': status,
+      'isActive': isActive ?? false,
+      'location': location,
       'performance': performance,
     };
   }
@@ -156,6 +162,8 @@ class MedSyncUser {
       resources: map['resources'],
       department: map['department'],
       status: map['status'],
+      isActive: map['isActive'],
+      location: map['location'],
       performance: map['performance'],
     );
   }

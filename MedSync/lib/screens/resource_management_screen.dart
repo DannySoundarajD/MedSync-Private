@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../services/audit_service.dart';
 
@@ -47,7 +47,6 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
 
   bool _isInit = true;
   bool _isSaving = false;
-  bool _isHistoryExpanded = false;
 
   @override
   void didChangeDependencies() {
@@ -118,15 +117,16 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final auth = Provider.of<AuthProvider>(context);
-    final uid = auth.currentUser?.uid;
+    Provider.of<AuthProvider>(context);
 
     return Scaffold(
       backgroundColor: _bgWhite,
       appBar: _buildTealAppBar(),
       body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(20),
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1200),
@@ -158,7 +158,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                 // ── Critical alert if any resource is at 100% ──
                 _buildCriticalAlerts(),
 
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
 
                 // ── Save Button ──
                 SizedBox(
@@ -190,7 +190,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                         : const Icon(Icons.save_rounded, size: 20),
                     label: Text(
                       _isSaving ? 'SAVING...' : 'SAVE & LOG CURRENT USAGE',
-                      style: const TextStyle(
+                      style: GoogleFonts.manrope(
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                         letterSpacing: 0.5,
@@ -198,11 +198,6 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 24),
-
-                // ── Resource History (collapsible) ──
-                if (uid != null) _buildHistorySection(uid),
 
                 const SizedBox(height: 24),
               ],
@@ -244,19 +239,19 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'CRITICAL — 100% CAPACITY REACHED',
-                  style: TextStyle(
+                  style: GoogleFonts.manrope(
                     color: Colors.redAccent,
                     fontWeight: FontWeight.w800,
                     fontSize: 12,
                     letterSpacing: 0.5,
                   ),
                 ),
-                const SizedBox(height: 3),
+                SizedBox(height: 3),
                 Text(
                   criticalItems.join(' • '),
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 11),
+                  style: GoogleFonts.manrope(color: Colors.redAccent, fontSize: 11),
                 ),
               ],
             ),
@@ -266,148 +261,6 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
     );
   }
 
-  // ── History Section ──
-  Widget _buildHistorySection(String uid) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _cardWhite,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _borderLight),
-        boxShadow: [
-          BoxShadow(
-            color: _shadowColor,
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          InkWell(
-            onTap: () =>
-                setState(() => _isHistoryExpanded = !_isHistoryExpanded),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              decoration: BoxDecoration(
-                color: _tealPrimary.withValues(alpha: 0.05),
-                borderRadius: _isHistoryExpanded
-                    ? const BorderRadius.vertical(top: Radius.circular(18))
-                    : BorderRadius.circular(18),
-                border: _isHistoryExpanded
-                    ? const Border(bottom: BorderSide(color: Color(0xFFE0EDEA)))
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.history_rounded,
-                    color: _tealPrimary,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 10),
-                  const Expanded(
-                    child: Text(
-                      'Resource Audit History',
-                      style: TextStyle(
-                        color: _tealPrimary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    _isHistoryExpanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    color: _tealPrimary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_isHistoryExpanded)
-            StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('resource_history')
-                  .where('hospitalId', isEqualTo: uid)
-                  .orderBy('savedAt', descending: true)
-                  .limit(10)
-                  .snapshots(),
-              builder: (context, snap) {
-                if (!snap.hasData) {
-                  return const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: CircularProgressIndicator(color: _tealPrimary),
-                  );
-                }
-                final docs = snap.data!.docs;
-                if (docs.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
-                      'No history yet. Save resource usage to start tracking.',
-                      style: TextStyle(color: _textMuted, fontSize: 13),
-                    ),
-                  );
-                }
-                return ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  itemCount: docs.length,
-                  separatorBuilder: (_, _) =>
-                      const Divider(height: 16, color: Color(0xFFE0EDEA)),
-                  itemBuilder: (context, i) {
-                    final d = docs[i].data() as Map<String, dynamic>;
-                    final ts = d['savedAt'];
-                    String timeStr = '—';
-                    if (ts != null) {
-                      try {
-                        final dt = (ts as dynamic).toDate() as DateTime;
-                        timeStr = DateFormat('dd MMM yy – HH:mm').format(dt);
-                      } catch (_) {}
-                    }
-                    // Quick summary: count total in_use across all
-                    final snap2 = d['snapshot'] as Map<String, dynamic>? ?? {};
-                    int totalInUse = 0;
-                    snap2.forEach((cat, items) {
-                      (items as Map).forEach((_, v) {
-                        totalInUse += ((v as Map)['in_use'] as int? ?? 0);
-                      });
-                    });
-
-                    return Row(
-                      children: [
-                        const Icon(Icons.circle, color: _tealPrimary, size: 8),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            timeStr,
-                            style: const TextStyle(
-                              color: _textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '$totalInUse items in use',
-                          style: const TextStyle(
-                            color: _textMuted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-            ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildResourceSection(
     String title,
@@ -452,11 +305,11 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                   ),
                   child: Icon(icon, color: accentColor, size: 18),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     title.toUpperCase(),
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: accentColor,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1,
@@ -473,9 +326,9 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                     color: _tealPrimary.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text(
+                  child: Text(
                     'IN USE / TOTAL',
-                    style: TextStyle(
+                    style: GoogleFonts.manrope(
                       color: _textMuted,
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
@@ -505,29 +358,32 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                key.toUpperCase(),
-                                style: const TextStyle(
-                                  color: _textPrimary,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  key.toUpperCase(),
+                                  style: GoogleFonts.manrope(
+                                    color: _textPrimary,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '$inUse of $total in use',
-                                style: TextStyle(
-                                  color: isCritical
-                                      ? Colors.redAccent
-                                      : _textMuted,
-                                  fontSize: 11,
+                                SizedBox(height: 2),
+                                Text(
+                                  '$inUse of $total in use',
+                                  style: GoogleFonts.manrope(
+                                    color: isCritical
+                                        ? Colors.redAccent
+                                        : _textMuted,
+                                    fontSize: 11,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Row(
                             children: [
                               _usageControl(
@@ -543,7 +399,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
                                 height: 32,
                                 color: _borderLight,
                                 margin: const EdgeInsets.symmetric(
-                                  horizontal: 16,
+                                  horizontal: 10,
                                 ),
                               ),
                               _usageControl(
@@ -616,7 +472,7 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: GoogleFonts.manrope(
             color: color.withValues(alpha: 0.7),
             fontSize: 11,
             fontWeight: FontWeight.w800,
@@ -628,16 +484,16 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
             _counterButton(Icons.remove_rounded, color, () {
               if (value > 0) onChanged(value - 1);
             }),
-            const SizedBox(width: 10),
+            SizedBox(width: 6),
             Text(
               '$value',
-              style: const TextStyle(
+              style: GoogleFonts.manrope(
                 color: _textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 6),
             _counterButton(Icons.add_rounded, color, () {
               if (max == null || value < max) onChanged(value + 1);
             }),
@@ -666,7 +522,9 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
 
   PreferredSizeWidget _buildTealAppBar() {
     return PreferredSize(
-      preferredSize: const Size.fromHeight(kToolbarHeight),
+      preferredSize: Size.fromHeight(
+        kToolbarHeight + MediaQuery.of(context).padding.top,
+      ),
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -674,49 +532,69 @@ class _ResourceManagementScreenState extends State<ResourceManagementScreen> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(28),
+            bottomRight: Radius.circular(28),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Color(0x55004D40),
-              blurRadius: 12,
-              offset: Offset(0, 4),
+              color: Color(0x40004D40),
+              blurRadius: 20,
+              offset: Offset(0, 8),
             ),
           ],
         ),
         child: SafeArea(
+          bottom: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                IconButton(
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                ),
                 Container(
-                  padding: const EdgeInsets.all(7),
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                      width: 1.2,
+                    ),
                   ),
                   child: const Icon(
                     Icons.inventory_2_rounded,
                     color: Colors.white,
-                    size: 20,
+                    size: 22,
                   ),
                 ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Resource Usage Controller',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.4,
-                    ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Resource Usage Controller',
+                        style: GoogleFonts.manrope(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Monitor & update hospital assets',
+                        style: GoogleFonts.manrope(
+                          color: Colors.white.withValues(alpha: 0.65),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

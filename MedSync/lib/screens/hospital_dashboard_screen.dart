@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geoflutterfire_plus/geoflutterfire_plus.dart';
 import '../providers/auth_provider.dart';
 import '../providers/health_provider.dart';
 import '../services/audit_service.dart';
@@ -53,17 +57,16 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
 
     return Scaffold(
       backgroundColor: _bgWhite,
-      body: RefreshIndicator(
-        color: _tealPrimary,
-        onRefresh: () async => setState(() {}),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(context, hospital),
-
-              Center(
+      body: Column(
+        children: [
+          _buildHeader(context, hospital),
+          Expanded(
+            child: RefreshIndicator(
+              color: _tealPrimary,
+              onRefresh: () async => setState(() {}),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1200),
                   child: Padding(
@@ -87,7 +90,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
 
                         // ── Core Management Section ──
                         _buildSectionHeader('Core Management'),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
 
                         LayoutBuilder(
                           builder: (context, constraints) {
@@ -96,6 +99,7 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
                                 : 2;
                             return GridView.count(
                               crossAxisCount: crossAxisCount,
+                              padding: EdgeInsets.zero,
                               mainAxisSpacing: 14,
                               crossAxisSpacing: 14,
                               childAspectRatio: constraints.maxWidth > 800
@@ -167,18 +171,19 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
                         if (hospital?.uid != null)
                           _buildPendingRecordsAlert(hospital!.uid),
 
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 120),
                       ],
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
+}
 
   // ══════════════════════════════════════════════
   // ── LIVE KPI STRIP (real-time Firestore) ──
@@ -278,19 +283,19 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
     return Column(
       children: [
         Icon(icon, color: color, size: 20),
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Text(
           value,
-          style: TextStyle(
+          style: GoogleFonts.manrope(
             color: color,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _textMuted,
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -387,23 +392,23 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
                     size: 18,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '$count Records Awaiting Doctor Review',
-                        style: const TextStyle(
+                        style: GoogleFonts.manrope(
                           color: Colors.orangeAccent,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
+                      Text(
                         'Tap to view Compliance Status',
-                        style: TextStyle(color: _textMuted, fontSize: 11),
+                        style: GoogleFonts.manrope(color: _textMuted, fontSize: 11),
                       ),
                     ],
                   ),
@@ -451,7 +456,9 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
         ],
       ),
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
+          // Background decorative circles
           Positioned(
             top: -40,
             right: -30,
@@ -476,276 +483,236 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
               ),
             ),
           ),
-          Positioned(
-            bottom: -20,
-            left: -20,
-            child: Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.03),
-              ),
+          // Content
+          Padding(
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top + 16,
+              bottom: 24,
+              left: 24,
+              right: 24,
             ),
-          ),
-
-          SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1200),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.2),
-                                    width: 1,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.local_hospital_rounded,
-                                  color: Colors.white,
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                'HealthHub',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.9),
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                          _buildHeaderStatusBadge(),
-                        ],
-                      ),
-
-                      const SizedBox(height: 24),
-
-                      Row(
-                        children: [
-                          Container(
-                            width: 58,
-                            height: 58,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.3),
-                                width: 1.5,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.1),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Center(
-                              child: Text(
-                                _getInitials(hospital?.name ?? 'HA'),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _getGreeting(),
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.7),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    letterSpacing: 0.3,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  hospital?.name ?? 'Hospital Admin',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.3,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    'CONTROL PANEL',
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.8,
-                                      ),
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.8,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 22),
-
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 14,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          width: 1,
                         ),
+                      ),
+                      child: const Icon(
+                        Icons.local_hospital_rounded,
+                        color: Colors.white,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'MedSync',
+                          style: GoogleFonts.manrope(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.5,
+                            height: 1.0,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Hospital Portal',
+                          style: GoogleFonts.manrope(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                            height: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 18,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.15),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 54,
+                        height: 54,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
+                          color: Colors.white.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12),
-                            width: 1,
+                            color: Colors.white.withValues(alpha: 0.3),
+                            width: 1.5,
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        child: Center(
+                          child: Text(
+                            _getInitials(hospital?.name ?? 'HA'),
+                            style: GoogleFonts.manrope(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            _buildHeaderQuickStat(
-                              Icons.today_rounded,
-                              'Today',
-                              _getCurrentDate(),
+                            Text(
+                              hospital?.name ?? 'Hospital Admin',
+                              style: GoogleFonts.manrope(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                                height: 1.1,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            Container(
-                              width: 1,
-                              height: 28,
-                              color: Colors.white.withValues(alpha: 0.15),
-                            ),
-                            _buildHeaderQuickStat(
-                              Icons.access_time_rounded,
-                              'Time',
-                              _getCurrentTime(),
-                            ),
-                            Container(
-                              width: 1,
-                              height: 28,
-                              color: Colors.white.withValues(alpha: 0.15),
-                            ),
-                            _buildHeaderQuickStat(
-                              Icons.verified_rounded,
-                              'Status',
-                              'Active',
+                            SizedBox(height: 2),
+                            Text(
+                              _getGreeting(),
+                              style: GoogleFonts.manrope(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                letterSpacing: 0.3,
+                                height: 1.1,
+                              ),
                             ),
                           ],
                         ),
                       ),
+                      SizedBox(width: 12),
+                      StreamBuilder<DocumentSnapshot>(
+                        stream: hospital?.uid != null ? FirebaseFirestore.instance.collection('users').doc(hospital!.uid).snapshots() : const Stream.empty(),
+                        builder: (context, snapshot) {
+                          bool isActive = false;
+                          if (snapshot.hasData && snapshot.data!.data() != null) {
+                            final data = snapshot.data!.data() as Map<String, dynamic>;
+                            isActive = data['isActive'] == true;
+                          }
+                          return Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                isActive ? 'ACTIVE' : 'INACTIVE',
+                                style: GoogleFonts.manrope(
+                                  color: isActive ? Colors.greenAccent : Colors.white70,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 10,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              SizedBox(
+                                height: 28,
+                                child: Transform.scale(
+                                  scale: 0.75,
+                                  child: Switch(
+                                    value: isActive,
+                                  onChanged: (val) async {
+                                    final uid = hospital?.uid;
+                                    if (uid != null) {
+                                      if (val) {
+                                        try {
+                                          bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+                                          if (!serviceEnabled) throw Exception('Location services are disabled.');
+
+                                          LocationPermission permission = await Geolocator.checkPermission();
+                                          if (permission == LocationPermission.denied) {
+                                            permission = await Geolocator.requestPermission();
+                                            if (permission == LocationPermission.denied) {
+                                              throw Exception('Location permissions are denied');
+                                            }
+                                          }
+                                          if (permission == LocationPermission.deniedForever) {
+                                            throw Exception('Location permissions are permanently denied.');
+                                          }
+
+                                          Position position = await Geolocator.getCurrentPosition();
+                                          final geoFirePoint = GeoFirePoint(GeoPoint(position.latitude, position.longitude));
+
+                                          Map<String, dynamic> addressMap = {};
+                                          try {
+                                            List<Placemark> placemarks = await Geocoding().placemarkFromCoordinates(position.latitude, position.longitude);
+                                            if (placemarks.isNotEmpty) {
+                                              Placemark place = placemarks[0];
+                                              addressMap = {
+                                                'full': '${place.street ?? ''}, ${place.subLocality ?? ''}, ${place.locality ?? ''}, ${place.administrativeArea ?? ''} ${place.postalCode ?? ''}'.replaceAll(RegExp(r',\s*,'), ',').trim(),
+                                                'city': place.locality ?? '',
+                                                'state': place.administrativeArea ?? '',
+                                                'pincode': place.postalCode ?? '',
+                                              };
+                                              if (addressMap['full'].startsWith(',')) {
+                                                addressMap['full'] = addressMap['full'].substring(1).trim();
+                                              }
+                                            }
+                                          } catch (e) {
+                                            debugPrint('Reverse geocoding failed: $e');
+                                          }
+
+                                          await FirebaseFirestore.instance.collection('users').doc(uid).update({
+                                            'isActive': val,
+                                            'location': geoFirePoint.data,
+                                            if (addressMap.isNotEmpty) 'address': addressMap,
+                                          });
+                                        } catch (e) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text('Failed to get location: $e. Cannot activate.')),
+                                            );
+                                          }
+                                        }
+                                      } else {
+                                        FirebaseFirestore.instance.collection('users').doc(uid).update({'isActive': val});
+                                      }
+                                    }
+                                  },
+                                  activeColor: Colors.greenAccent,
+                                ),
+                              ),
+                            ),
+                            ],
+                          );
+                        },
+                      ),
                     ],
                   ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeaderStatusBadge() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: _tealAccent,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: _tealAccent.withValues(alpha: 0.6),
-                  blurRadius: 6,
-                  spreadRadius: 1,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          const Text(
-            'ONLINE',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.0,
-            ),
-          ),
         ],
       ),
-    );
-  }
-
-  Widget _buildHeaderQuickStat(IconData icon, String label, String value) {
-    return Column(
-      children: [
-        Icon(icon, color: Colors.white.withValues(alpha: 0.7), size: 16),
-        const SizedBox(height: 6),
-        Text(
-          value,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.5),
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ],
     );
   }
 
@@ -764,10 +731,10 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
             borderRadius: BorderRadius.circular(2),
           ),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(
+          style: GoogleFonts.manrope(
             color: _textPrimary,
             fontSize: 17,
             fontWeight: FontWeight.w700,
@@ -815,20 +782,20 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
             ),
             child: Icon(icon, color: color, size: 18),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Text(
             value,
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               color: _textPrimary,
               fontSize: 24,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           Text(
             title,
-            style: const TextStyle(
+            style: GoogleFonts.manrope(
               color: _textMuted,
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -913,17 +880,17 @@ class _HospitalDashboardScreenState extends State<HospitalDashboardScreen> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: GoogleFonts.manrope(
                       color: _textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.1,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: GoogleFonts.manrope(
                       color: _textSecondary,
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
